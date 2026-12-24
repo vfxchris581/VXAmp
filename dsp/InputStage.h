@@ -164,7 +164,6 @@ public:
         else { double r = s.release; if (e < b * 0.05) r = r * r; g = s.floor + (g - s.floor) * r; }
         return x * g;
     }
-    double level() const { return g; }
     void publish() { gain.store ((float) g); }
 };
 

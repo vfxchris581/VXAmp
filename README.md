@@ -6,9 +6,7 @@ VXAmp is an independent project with its own code, circuits, presets and cabinet
 
 ## Signal chain
 
-This is the standard order. Every module between Auto Input and Output can be dragged to another place; the delay compensation follows, so both amps stay in phase. Orders are saved with presets.
-
-Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → NAM → NAM 2 → Amplifier → Thicken → Parallel Amp → Cabinet → EQ → Lo-Fi → Flutter → Chorus → Delay → Reverb → Output
+Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → NAM → Amplifier → Thicken → Parallel Amp → Cabinet → EQ → Lo-Fi → Flutter → Chorus → Delay → Reverb → Output
 
 | Module | How it works |
 |---|---|
@@ -18,10 +16,10 @@ Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → N
 | Chug | Onset and palm-mute detection drive low-end compression and pick emphasis. |
 | Low Dirt | Band-limited distortion mixed with the clean path at 4x oversampling. |
 | Pitch | Time-domain polyphonic shifter. Splices are placed by correlation and re-synchronised on pick attacks. |
-| NAM, NAM 2 | Two Neural Amp Modeler captures (A1 or A2), run by the official engine: as pedals, as the main or second amp, or as full rigs. Matches levels and converts sample rates. |
+| NAM | Plays one Neural Amp Modeler capture (A1 or A2) with the official engine, as a pedal, as the amp, or as a full rig. Matches levels and converts sample rates. |
 | Amplifier | Five triode stages solved from tube equations and component values, with grid conduction, cathode dynamics and a cold clipper; follower, passive tone stack; push-pull power stage with supply sag, feedback and speaker load. |
 | Thicken | Sub-octave divider and compressed, saturated lows. |
-| Parallel Amp | Second amplifier (three-stage Classic or five-stage Modern) with its own cabinet, filters, offset, polarity and automatic alignment. Dual Stereo puts the main amp left and this one right. |
+| Parallel Amp | Independent three-stage amplifier with its own cabinet, filters, offset, polarity and automatic alignment. |
 | Cabinet | Zero-latency partitioned convolution; mono and stereo WAV, AIFF and FLAC; any sample rate. |
 | EQ | 16 bands from 30 Hz to 16 kHz, +/-12 dB; bit-exact when flat. |
 | Lo-Fi | Radio and telephone bands with distortion. |
@@ -37,8 +35,6 @@ Delay, reverb, graphic EQ, delay lines, filters and resampler (`dsp/fx`) come fr
 The ten factory cabinets are calculated from a speaker and room model (`dsp/FactoryCabs.h`).
 
 ## Performance
-
-Modules ahead of the cabinet that work in mono (gate detection, chug, dirt, pitch, NAM, amps, cabinet) sum a stereo signal to mono when stereo effects are moved in front of them.
 
 Total delay is 11 samples at 48 kHz. Pitch adds 3 ms when shifting down and 14 ms when shifting up, Flutter adds 5.5 ms, and a NAM capture adds a few milliseconds only when the session doesn't run at the capture's sample rate; the host is told about all of it. When shifting up, the true delay moves a few milliseconds around that figure. The audio callback doesn't allocate, lock or touch the disk. Live playing uses 8x oversampling by default; bounces use 16x.
 

@@ -37,10 +37,9 @@ public:
     juce::String irError (Slot s) const { const juce::ScopedLock l (irLock); return irs[s].error; }
     std::atomic<int> irVersion { 0 };
     /** Loads a .nam file. Returns an error text, empty when it worked; the previous capture stays on an error. */
-    juce::String loadNam (int unit, const juce::String& path); // unit 0: NAM, 1: NAM 2
-    juce::String namPath (int u) const { const juce::ScopedLock l (irLock); return nams[(size_t) u].source; } juce::String namError (int u) const { const juce::ScopedLock l (irLock); return nams[(size_t) u].error; }
-    vx::NamFile::Info namInfo (int u) const { const juce::ScopedLock l (irLock); return nams[(size_t) u].file.info; } bool hasNam (int u) const { const juce::ScopedLock l (irLock); return nams[(size_t) u].file.isLoaded(); }
-    static juce::String orderText (const vx::ChainOrder&); static bool readOrder (const juce::String&, vx::ChainOrder&);
+    juce::String loadNam (const juce::String& path);
+    juce::String namPath() const { const juce::ScopedLock l (irLock); return namSource; } juce::String namError() const { const juce::ScopedLock l (irLock); return namErr; }
+    vx::NamFile::Info namInfo() const { const juce::ScopedLock l (irLock); return nam.info; } bool hasNam() const { const juce::ScopedLock l (irLock); return nam.isLoaded(); }
 
     /** Sound settings only, as stored in presets. */
     juce::ValueTree getSound() const; void setSound (const juce::ValueTree&);
@@ -52,7 +51,7 @@ public:
 private:
     void timerCallback() override; void rebuildIR (Slot); void reprepare(); void updateLatency(); void updateTempo();
     std::array<std::atomic<float>*, vx::kNumParams> raw {}; juce::CriticalSection irLock; mutable juce::CriticalSection prepareLock;
-    struct IR { juce::String source, error; vx::Impulse original, ready; }; std::array<IR, 2> irs; struct Nam { vx::NamFile file; juce::String source, error; }; std::array<Nam, 2> nams; void rebuildNam (int unit);
+    struct IR { juce::String source, error; vx::Impulse original, ready; }; std::array<IR, 2> irs; vx::NamFile nam; juce::String namSource, namErr; void rebuildNam();
     std::array<juce::ValueTree, 2> slots; int ab = 0; juce::ValueTree clean; std::vector<float> scratch;
     double rate = 0; int preparedQuality = -1;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VXProcessor)

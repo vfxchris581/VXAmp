@@ -44,7 +44,7 @@ void VXProcessor::prepareToPlay (double sr, int block)
     const juce::ScopedLock l (prepareLock); rate = sr; scratch.assign ((size_t) std::max (block, 8192), 0.0f);
     for (int i = 0; i < kNumParams; ++i) engine.set (i, raw[(size_t) i]->load());
     engine.offline = isNonRealtime(); preparedQuality = (int) raw[quality]->load(); engine.prepare (sr);
-    rebuildIR (mainCab); rebuildIR (parCab); rebuildNam (0); rebuildNam (1); updateTempo(); setLatencySamples (engine.latency());
+    rebuildIR (mainCab); rebuildIR (parCab); rebuildNam(); updateTempo(); setLatencySamples (engine.latency());
 }
 void VXProcessor::reprepare() { if (rate <= 0) return; suspendProcessing (true); { const juce::ScopedLock cb (getCallbackLock()); prepareToPlay (rate, getBlockSize()); } suspendProcessing (false); }
 
@@ -73,13 +73,13 @@ void VXProcessor::processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiB
 
 void VXProcessor::timerCallback()
 {
-    engine.mainCab.collect(); engine.parCab.collect(); engine.namSlot.collect(); engine.nam2Slot.collect();
+    engine.mainCab.collect(); engine.parCab.collect(); engine.namSlot.collect();
     if (rate > 0 && (int) raw[quality]->load() != preparedQuality) reprepare(); // offline rendering is picked up in prepareToPlay, never mid-bounce
     updateLatency();
 }
 void VXProcessor::updateLatency()
 {
-    for (int i : { (int) pitch_on, (int) pitch_tune, (int) pitch_oct, (int) par_on, (int) par_align, (int) nam_on, (int) nam_mode, (int) nam2_on, (int) nam2_mode, (int) dual_on, (int) flt_on }) engine.set (i, raw[(size_t) i]->load());
+    for (int i : { (int) pitch_on, (int) pitch_tune, (int) pitch_oct, (int) par_on, (int) par_align, (int) nam_on, (int) flt_on }) engine.set (i, raw[(size_t) i]->load());
     if (rate > 0 && engine.latency() != getLatencySamples()) setLatencySamples (engine.latency());
 }
 
@@ -117,9 +117,9 @@ void VXProcessor::rebuildIR (Slot s)
     const juce::ScopedLock l (irLock); if (irs[s].original.l.empty()) return;
     irs[s].ready = conditionImpulse (irs[s].original, rate > 0 ? rate : 48000.0); (s == mainCab ? engine.mainCab : engine.parCab).give (std::make_unique<Convolver> (irs[s].ready)); ++irVersion;
 }
-juce::String VXProcessor::loadNam (int unit, const juce::String& path)
+juce::String VXProcessor::loadNam (const juce::String& path)
 {
-    const juce::ScopedLock l (irLock); auto& u = nams[(size_t) unit]; juce::String e; vx::NamFile f;
+    const juce::ScopedLock l (irLock); juce::String e; vx::NamFile f;
     if (! juce::File::isAbsolutePath (path)) e = "That isn't a file.";
     else
     {
@@ -131,37 +131,30 @@ juce::String VXProcessor::loadNam (int unit, const juce::String& path)
         e = juce::String::fromUTF8 (f.load (p).c_str());
         if (e.isEmpty() && f.make (rate > 0 ? rate : 48000.0) == nullptr) e = juce::File (path).getFileName() + " can't be run.";
     }
-    u.error = e; ++irVersion; if (e.isNotEmpty()) return e;
-    u.file = std::move (f); u.source = path; rebuildNam (unit); return {};
+    namErr = e; ++irVersion; if (e.isNotEmpty()) return e;
+    nam = std::move (f); namSource = path; rebuildNam(); return {};
 }
-void VXProcessor::rebuildNam (int unit) { const juce::ScopedLock l (irLock); if (auto c = nams[(size_t) unit].file.make (rate > 0 ? rate : 48000.0)) (unit ? engine.nam2Slot : engine.namSlot).give (std::move (c)); }
-juce::String VXProcessor::orderText (const ChainOrder& o) { juce::StringArray a; for (auto m : o) a.add (kModuleNames[m]); return a.joinIntoString (","); }
-bool VXProcessor::readOrder (const juce::String& t, ChainOrder& o)
-{
-    const auto a = juce::StringArray::fromTokens (t, ",", ""); if (a.size() != kNumModules) return false;
-    for (int i = 0; i < kNumModules; ++i) { o[(size_t) i] = 255; for (int m = 0; m < kNumModules; ++m) if (a[i].trim() == kModuleNames[m]) o[(size_t) i] = (unsigned char) m; } return isValidOrder (o);
-}
+void VXProcessor::rebuildNam() { const juce::ScopedLock l (irLock); if (auto c = nam.make (rate > 0 ? rate : 48000.0)) engine.namSlot.give (std::move (c)); }
 juce::String VXProcessor::irName (Slot s) const { const auto n = irSource (s); return n.startsWith ("factory:") ? n.substring (8) : juce::File::isAbsolutePath (n) ? juce::File (n).getFileNameWithoutExtension() : n; }
 
 juce::ValueTree VXProcessor::getSound() const
 {
     juce::ValueTree t ("Sound"); for (int p = 0; p < kNumParams; ++p) if (isPresetParam (p)) t.setProperty (kParams[p].id, raw[(size_t) p]->load(), nullptr);
-    t.setProperty ("cab", irSource (mainCab), nullptr); t.setProperty ("parcab", irSource (parCab), nullptr); t.setProperty ("nam", namPath (0), nullptr); t.setProperty ("nam2", namPath (1), nullptr); t.setProperty ("chain", orderText (engine.getOrder()), nullptr); return t;
+    t.setProperty ("cab", irSource (mainCab), nullptr); t.setProperty ("parcab", irSource (parCab), nullptr); t.setProperty ("nam", namPath(), nullptr); return t;
 }
 void VXProcessor::setSound (const juce::ValueTree& t)
 {
     for (int p = 0; p < kNumParams; ++p) if (isPresetParam (p) && t.hasProperty (kParams[p].id))
     { auto* q = apvts.getParameter (kParams[p].id); const float v = q->convertTo0to1 ((float) t[kParams[p].id]); if (std::abs (v - q->getValue()) > 1e-6f) q->setValueNotifyingHost (v); }
     for (auto [s, k] : { std::pair { mainCab, "cab" }, std::pair { parCab, "parcab" } }) if (t.hasProperty (k) && t[k].toString() != irSource (s)) loadIR (s, t[k].toString());
-    for (int u : { 0, 1 }) if (const auto n = t[u ? "nam2" : "nam"].toString(); n.isNotEmpty() && n != namPath (u)) loadNam (u, n); // presets without a capture leave the loaded one in place
-    if (ChainOrder o; readOrder (t["chain"].toString(), o)) engine.setOrder (o);
+    if (const auto n = t["nam"].toString(); n.isNotEmpty() && n != namPath()) loadNam (n); // presets without a capture leave the loaded one in place
 }
 void VXProcessor::loadPreset (const Preset& p) { const auto s = p.sound.createCopy(); const auto n = p.name; setSound (s); presetName = n; markClean(); }
 void VXProcessor::markClean() { clean = getSound(); }
 bool VXProcessor::isModified() const
 {
     const auto now = getSound(); if (! clean.isValid()) return false;
-    for (int i = 0; i < now.getNumProperties(); ++i) { const auto n = now.getPropertyName (i); if ((n.toString() == "nam" && ! ((double) now["nam_on"] > 0.5)) || (n.toString() == "nam2" && ! ((double) now["nam2_on"] > 0.5))) continue; if (now[n].isString() ? now[n] != clean[n] : std::abs ((double) now[n] - (double) clean[n]) > 1e-3) return true; }
+    for (int i = 0; i < now.getNumProperties(); ++i) { const auto n = now.getPropertyName (i); if (n.toString() == "nam" && ! ((double) now["nam_on"] > 0.5)) continue; if (now[n].isString() ? now[n] != clean[n] : std::abs ((double) now[n] - (double) clean[n]) > 1e-3) return true; }
     return false;
 }
 void VXProcessor::selectAB (int n) { if (n == ab) return; slots[(size_t) ab] = getSound(); ab = n; setSound (slots[(size_t) n]); }
@@ -170,7 +163,7 @@ void VXProcessor::copyAB() { slots[(size_t) (1 - ab)] = getSound(); }
 void VXProcessor::getStateInformation (juce::MemoryBlock& m)
 {
     juce::ValueTree t ("VXAmpState"); t.setProperty ("version", 1, nullptr); t.setProperty ("preset", presetName, nullptr); t.setProperty ("ab", ab, nullptr); t.setProperty ("autoGain", engine.autoGainDb(), nullptr);
-    t.setProperty ("cab", irSource (mainCab), nullptr); t.setProperty ("parcab", irSource (parCab), nullptr); t.setProperty ("nam", namPath (0), nullptr); t.setProperty ("nam2", namPath (1), nullptr); t.setProperty ("chain", orderText (engine.getOrder()), nullptr);
+    t.setProperty ("cab", irSource (mainCab), nullptr); t.setProperty ("parcab", irSource (parCab), nullptr); t.setProperty ("nam", namPath(), nullptr);
     if (engine.match.progress() >= 1) { juce::StringArray a; for (float v : engine.match.measured()) a.add (juce::String (v, 3)); t.setProperty ("diMatch", a.joinIntoString (" "), nullptr); }
     for (auto* k : { "scale", "tips" }) if (apvts.state.hasProperty (k)) t.setProperty (k, apvts.state[k], nullptr);
     juce::ValueTree p ("Values"); for (int i = 0; i < kNumParams; ++i) p.setProperty (kParams[i].id, raw[(size_t) i]->load(), nullptr); t.appendChild (p, nullptr);
@@ -183,8 +176,7 @@ void VXProcessor::setStateInformation (const void* d, int n)
     const auto x = getXmlFromBinary (d, n); if (x == nullptr) return; const auto t = juce::ValueTree::fromXml (*x); if (! t.hasType ("VXAmpState")) return;
     const auto v = t.getChildWithName ("Values"); for (int i = 0; i < kNumParams; ++i) if (v.hasProperty (kParams[i].id)) { auto* q = apvts.getParameter (kParams[i].id); q->setValueNotifyingHost (q->convertTo0to1 ((float) v[kParams[i].id])); }
     for (auto [s, k] : { std::pair { mainCab, "cab" }, std::pair { parCab, "parcab" } }) if (t.hasProperty (k)) loadIR (s, t[k].toString());
-    for (int u : { 0, 1 }) if (const auto n = t[u ? "nam2" : "nam"].toString(); n.isNotEmpty()) loadNam (u, n);
-    if (ChainOrder o; readOrder (t["chain"].toString(), o)) engine.setOrder (o);
+    if (const auto n = t["nam"].toString(); n.isNotEmpty()) loadNam (n);
     for (auto* k : { "scale", "tips" }) if (t.hasProperty (k)) apvts.state.setProperty (k, k[0] == 's' ? juce::var ((double) t[k]) : juce::var ((bool) t[k]), nullptr);
     ab = juce::jlimit (0, 1, (int) t["ab"]); if (const auto o = t.getChildWithName ("Other").getChild (0); o.isValid()) slots[(size_t) (1 - ab)] = o.createCopy(); slots[(size_t) ab] = getSound();
     if (const auto c = t.getChildWithName ("Clean").getChild (0); c.isValid()) clean = c.createCopy(); presetName = t["preset"].toString(); engine.recallAutoGain ((float) (double) t["autoGain"]);

@@ -49,12 +49,6 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(nam_in,    "NAM", "Input", -24, 24, 0, 0, "dB", "Level into the capture: more means more gain.") \
  F(nam_out,   "NAM", "Output", -24, 24, 0, 0, "dB", "Level after the capture.") \
  F(nam_blend, "NAM", "Blend", 0, 100, 100, 50, "%", "Capture against the signal it replaces. In Amp mode that is the VX amp, so you can mix both.") \
- T(nam2_on,    "NAM 2", "NAM 2", 0, "A second capture: another pedal, or the second amp for Parallel Amp and Dual Stereo.") \
- C(nam2_mode,  "NAM 2", "Use As", 1, "Pedal|Second amp|Second full rig", "Pedal works at this place in the chain. Second amp and Second full rig replace the parallel amp; switch on Parallel Amp or Dual Stereo to hear them.") \
- T(nam2_match, "NAM 2", "Match Level", 1, "Feeds the capture the level it was made with and evens out its loudness.") \
- F(nam2_in,    "NAM 2", "Input", -24, 24, 0, 0, "dB", "Level into the capture: more means more gain.") \
- F(nam2_out,   "NAM 2", "Output", -24, 24, 0, 0, "dB", "Level after the capture.") \
- F(nam2_blend, "NAM 2", "Blend", 0, 100, 100, 50, "%", "Capture against the signal it replaces.") \
  T(amp_on,    "Amplifier", "Amplifier", 1, "Five-stage high-gain amplifier.") \
  F(amp_drive, "Amplifier", "Drive", 0, 10, 5.5, 5, "", "Preamp gain between the first and second stage.") \
  F(amp_low,   "Amplifier", "Low", 0, 10, 5, 5, "", "Bass control of the tone stack.") \
@@ -69,8 +63,6 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(thk_freq,  "Thicken", "Frequency", 50, 300, 130, 130, "Hz", "Top of the range that is thickened.") \
  F(thk_blend, "Thicken", "Blend", 0, 100, 50, 50, "%", "How much of it is added to the amp.") \
  T(par_on,    "Parallel Amp", "Parallel Amp", 0, "Second amplifier with its own cabinet, mixed beside the main one.") \
- C(par_voice, "Parallel Amp", "Voice", 0, "Classic|Modern", "Classic has three stages and more mids. Modern is the same five-stage design as the main amp.") \
- T(dual_on,   "Parallel Amp", "Dual Stereo", 0, "Two amps in stereo: the main amp on the left, this one on the right.") \
  F(par_gain,  "Parallel Amp", "Gain", 0, 10, 5, 5, "", "Gain of the second amplifier.") \
  F(par_low,   "Parallel Amp", "Low", 0, 10, 3, 5, "", "Bass of the second amplifier.") \
  F(par_mid,   "Parallel Amp", "Mid", 0, 10, 7, 5, "", "Middle of the second amplifier.") \
@@ -79,8 +71,6 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(par_lc,    "Parallel Amp", "Low Cut", 20, 500, 90, 120, "Hz", "Low cut after the parallel cabinet.") \
  F(par_hc,    "Parallel Amp", "High Cut", 2000, 20000, 9000, 8000, "Hz", "High cut after the parallel cabinet.") \
  F(par_align, "Parallel Amp", "Align", -2, 2, 0, 0, "ms", "Time offset against the main amp. Auto Align sets it for you.") \
- F(dual_spread,"Parallel Amp", "Spread", 0, 100, 100, 50, "%", "Dual Stereo: how far apart the two amps sit.") \
- F(dual_bal,  "Parallel Amp", "Balance", -100, 100, 0, 0, "%", "Dual Stereo: left is the main amp, right is the second amp.") \
  T(par_inv,   "Parallel Amp", "Invert", 0, "Flips the polarity of the parallel amp.") \
  T(cab_on,    "Cabinet", "Cabinet", 1, "Speaker cabinet or your own impulse response.") \
  F(cab_level, "Cabinet", "IR Level", -24, 12, 0, -6, "dB", "Level of the cabinet.") \

@@ -12,13 +12,6 @@
 
 namespace vx
 {
-/** Modules that can be moved. Input, DI Match and Auto Input always come first, Output always last. */
-enum Module { mGate, mChug, mDirt, mPitch, mNam, mNam2, mAmp, mThick, mPar, mCab, mEq, mLofi, mFlutter, mChorus, mDelay, mReverb, kNumModules };
-inline const char* const kModuleNames[] { "Gate", "Chug", "Low Dirt", "Pitch", "NAM", "NAM 2", "Amplifier", "Thicken", "Parallel Amp", "Cabinet", "EQ", "Lo-Fi", "Flutter", "Chorus", "Delay", "Reverb" };
-using ChainOrder = std::array<unsigned char, kNumModules>;
-inline ChainOrder defaultOrder() { ChainOrder o; for (int i = 0; i < kNumModules; ++i) o[(size_t) i] = (unsigned char) i; return o; }
-inline bool isValidOrder (const ChainOrder& o) { unsigned seen = 0; for (auto m : o) if (m < kNumModules) seen |= 1u << m; return seen == (1u << kNumModules) - 1; }
-
 /** The complete signal chain. process() never allocates, locks or touches the disk. */
 class Engine
 {
@@ -27,14 +20,14 @@ class Engine
     double fs = 48000; int phase = 0, osLat = 0, dirtLat = 0, pitchLat = 0; bool snap = true;
     std::array<std::atomic<float>, kNumParams> target {}; std::array<double, kNumParams> cur {}; std::array<double, kNumParams> seen {};
 
-    AutoInput autoIn; Gate gate; Chug chug; LowDirt dirt; PitchShifter pitch; Amp amp { Amp::modern() }, par { Amp::classic() }, parM { Amp::modern() };
-    Oversampler osA, osP, osM; Thicken thick; LoFi lofiL, lofiR; Biquad cabF[4], parF[2]; Delay ampInL, ampInR, ampDryL, ampDryR, dirtDryL, dirtDryR, tapDelay, rigDelay, parDelay, mainDelay, mainDelayR;
+    AutoInput autoIn; Gate gate; Chug chug; LowDirt dirt; PitchShifter pitch; Amp amp { Amp::modern() }, par { Amp::classic() };
+    Oversampler osA, osP; Thicken thick; LoFi lofiL, lofiR; Biquad cabF[4], parF[2]; Delay namDry, namAlign, ampDry, dirtDry, cleanTap, parDelay, mainDelay, mainDelayR;
     Gate::Set gs; Chug::Set cs; LowDirt::Set ds; Thicken::Set ts;
     vfxa::GraphicEq eq; vfxa::StudioDelay delay; vfxa::StudioReverb reverb; vfxa::StudioDelay::Params dp; vfxa::StudioReverb::Params rp; Flutter flutter; Chorus chorus; Flutter::Set fs_; Chorus::Set chs;
     // bypass cross-fades
     struct Fade { Ramp r; bool was = false; bool active() const { return r.v > 0 || r.left > 0; } };
-    Fade fDi, fGate, fChug, fDirt, fPitch, fAmp, fThk, fPar, fCab, fLofi, fMute, fFlt, fCho, fVoice;
-    Ramp gIn, gAmp, gCab, gOut, gWidth, gAL, gAR, gBL, gBR, gOrder, gAmpIn, gAlign, gInv, gEq; double limG = 1; int quality = 8, osNow = 0;
+    Fade fDi, fGate, fChug, fDirt, fPitch, fAmp, fThk, fPar, fCab, fLofi, fMute, fFlt, fCho;
+    Ramp gIn, gAmp, gCab, gOut, gBlend, gWidth, gAlign, gInv, gEq; double limG = 1; int quality = 8, osNow = 0;
     std::vector<float> riff; std::atomic<bool> riffOn { false }; size_t riffPos = 0; Ramp riffFade; bool riffWas = false;
     std::vector<float> capA, capB; std::atomic<int> capState { 0 }; int capPos = 0;
 
@@ -68,7 +61,7 @@ class Engine
         start (fPitch, on (pitch_on), [&] { pitch.reset(); });
         start (fAmp, on (amp_on), [&] { amp.reset(); osA.reset(); });
         start (fThk, on (thk_on) && ! clean, [&] { thick.reset(); });
-        start (fPar, on (par_on) || on (dual_on), [&] { par.reset(); osP.reset(); parM.reset(); osM.reset(); }); fade (fVoice, on (par_voice), snap);
+        start (fPar, on (par_on), [&] { par.reset(); osP.reset(); });
         fade (fCab, on (cab_on), snap); start (fLofi, on (lofi_on), [&] { lofiL.reset(); lofiR.reset(); });
         fade (fFlt, on (flt_on), snap); fade (fCho, on (cho_on), snap);
         fade (fMute, on (tuner_on) && on (tuner_mute), snap);
@@ -82,7 +75,7 @@ class Engine
         pitchLat = PitchShifter::latency (base + (cur[pitch_wham] > 0 || base != 0 ? 0 : -0.001), fs);
         if (snap || anyChanged (amp_drive, amp_low, amp_mid, amp_high, amp_pres)) amp.set ({ cur[amp_drive] / 10, cur[amp_low] / 10, cur[amp_mid] / 10, cur[amp_high] / 10, cur[amp_pres] / 10 });
         ts = { pc (thk_sub), pc (thk_low), pc (thk_sat), pc (thk_blend) }; if (changed (thk_freq)) thick.set (cur[thk_freq]);
-        if (snap || anyChanged (par_gain, par_low, par_mid, par_high)) { const Amp::Controls c { cur[par_gain] / 10, cur[par_low] / 10, cur[par_mid] / 10, cur[par_high] / 10, 0.5 }; par.set (c); parM.set (c); }
+        if (snap || anyChanged (par_gain, par_low, par_mid, par_high)) par.set ({ cur[par_gain] / 10, cur[par_low] / 10, cur[par_mid] / 10, cur[par_high] / 10, 0.5 });
         if (anyChanged (par_lc, par_hc)) { parF[0].highpass (cur[par_lc], 0.707, fs); parF[1].lowpass (cur[par_hc], 0.707, fs); }
         if (anyChanged (cab_lc, cab_hc)) for (int c = 0; c < 2; ++c) { cabF[c * 2].highpass (cur[cab_lc], 0.707, fs); cabF[c * 2 + 1].lowpass (cur[cab_hc], 0.707, fs); }
         if (anyChanged (lofi_mode, lofi_freq)) { lofiL.set ((int) cur[lofi_mode], cur[lofi_freq]); lofiR.set ((int) cur[lofi_mode], cur[lofi_freq]); }
@@ -98,130 +91,18 @@ class Engine
 
         const auto ramp = [&] (Ramp& r, double v) { if (snap) r.reset (v); else r.to (v, kChunk); };
         ramp (gIn, dbToGain (cur[in_gain])); ramp (gAmp, dbToGain (cur[amp_out])); ramp (gCab, dbToGain (cur[cab_level])); ramp (gOut, dbToGain (cur[out_gain]) * 0.55);
-        
-        if (on (dual_on)) { const double p = (1 - pc (dual_spread)) * kPi / 4, b = cur[dual_bal] * 0.01, a1 = std::min (1.0, 1 - b), b1 = std::min (1.0, 1 + b); ramp (gAL, std::cos (p) * a1); ramp (gAR, std::sin (p) * a1); ramp (gBL, std::sin (p) * b1); ramp (gBR, std::cos (p) * b1); }
-        else { const double b = pc (par_blend); ramp (gAL, std::sqrt (1 - b)); ramp (gAR, std::sqrt (1 - b)); ramp (gBL, std::sqrt (b)); ramp (gBR, std::sqrt (b)); }
-        ramp (gWidth, pc (cab_width)); ramp (gAlign, cur[par_align] * 0.001 * fs);
+        ramp (gBlend, pc (par_blend)); ramp (gWidth, pc (cab_width)); ramp (gAlign, cur[par_align] * 0.001 * fs);
         invG += (snap ? 1 : 0.15) * ((on (par_inv) ? -1.0 : 1.0) - invG); ramp (gInv, invG); ramp (gEq, on (eq_on) ? dbToGain (cur[eq_level]) : 1.0);
-        unit1.control (namSlot, on (nam_on), (int) cur[nam_mode], pc (nam_blend), on (nam_match), dbToGain (cur[nam_in]), dbToGain (cur[nam_out]), snap);
-        unit2.control (nam2Slot, on (nam2_on), (int) cur[nam2_mode], pc (nam2_blend), on (nam2_match), dbToGain (cur[nam2_in]), dbToGain (cur[nam2_out]), snap);
-        const int r1 = unit1.run && unit1.mode ? unit1.latency : 0, r2 = unit2.run && unit2.mode && fPar.active() ? unit2.latency : 0, D = std::max (r1, r2);
-        if (D > 0) ampInL.len = ampInR.len = D; ampWait = D; ramp (gAmpIn, D > 0 ? 1 : 0); unit1.align.len = osLat + std::max (0, D - r1); unit2.align.len = osLat + std::max (0, D - r2);
-
-        // a new order is applied while the output is faded out
-        const auto req = orderReq.load (std::memory_order_relaxed);
-        if (snap) { unpack (req); gOrder.reset (1); }
-        else if (req != orderNow) { if (gOrder.v <= 0) { unpack (req); gOrder.to (1, (int) (0.02 * fs)); orderFading = false; } else if (! orderFading) { gOrder.to (0, (int) (0.008 * fs)); orderFading = true; } }
-        else if (orderFading) { orderFading = false; gOrder.to (1, (int) (0.02 * fs)); }
-        const auto between = [&] (int to) { int l = 0; for (int i = where[mAmp] + 1; i < to; ++i) l += delayOf (order[(size_t) i]); return l; };
-        rigAt = std::max (where[mAmp], where[mCab]); mixAt = std::max (rigAt, where[mPar]);
-        tapDelay.len = osLat + between (where[mThick]); rigDelay.len = between (rigAt); parExtra = between (mixAt);
-        ms = { on (met_on) && ! offline, on (met_accent), metTempo > 0 ? metTempo : cur[met_bpm], pc (met_vol), (int) cur[met_beats] + 1, (int) cur[met_sub] + 1, (int) cur[met_sound] };
-
+        namSlot.control(); const bool nam = on (nam_on) && namSlot.current() != nullptr; const int mode = (int) cur[nam_mode]; const double nb = pc (nam_blend);
+        const double want[4] { nam && mode == 0 ? nb : 0, nam && mode == 1 ? nb : 0, nam && mode == 2 ? nb : 0, nam ? 1.0 : 0.0 }; // pedal, amp, rig, latency path
+        namRun = nam; for (int i = 0; i < 4; ++i) { auto& v = namW[(size_t) i]; v = snap || std::abs (want[i] - v) < 1e-4 ? want[i] : v + 0.06 * (want[i] - v); namRun |= v > 0; ramp (rNam[(size_t) i], v); }
+        namRun &= namSlot.current() != nullptr; namMatch = on (nam_match); if (nam) { namPedal = mode == 0; namDry.len = namSlot.current()->latency; } ramp (gNamIn, dbToGain (cur[nam_in])); ramp (gNamOut, dbToGain (cur[nam_out]));
+        ms_ = { on (met_on) && ! offline, on (met_accent), metTempo > 0 ? metTempo : cur[met_bpm], pc (met_vol), (int) cur[met_beats] + 1, (int) cur[met_sub] + 1, (int) cur[met_sound] };
         mainCab.control(); parCab.control(); gate.publish(); chug.publish(); snap = false;
     }
-    double lastSemis = 1e9, invG = 1;
-
-    /** One capture in the chain. Mode 0 works where the module sits, 1 and 2 at the amplifier (amp / full rig). */
-    struct Unit
-    {
-        CaptureSlot* slot = nullptr; double w = 0, wOn = 0; Ramp gain, path, in, out; Delay dryL, dryR, align; bool run = false, match = true; int mode = 0, latency = 0; float buf[kChunk] {};
-        void prepare (double fs, CaptureSlot& s) { slot = &s; s.prepare (fs); for (auto* d : { &dryL, &dryR }) d->prepare (2048); align.prepare (4096); w = wOn = 0; }
-        void control (CaptureSlot& s, bool on, int want, double blend, bool m, double gi, double go, bool snap)
-        {
-            slot = &s; s.control(); on = on && s.current() != nullptr; match = m; if (snap || w < 1e-4) mode = want; // a change of use fades out first
-            const auto glide = [&] (double& v, double t) { v = snap || std::abs (t - v) < 1e-4 ? t : v + 0.06 * (t - v); }; glide (w, on && mode == want ? blend : 0); glide (wOn, on ? 1 : 0);
-            const auto ramp = [&] (Ramp& r, double v) { if (snap) r.reset (v); else r.to (v, kChunk); }; ramp (gain, w); ramp (path, wOn); ramp (in, gi); ramp (out, go);
-            run = s.current() != nullptr && (on || w > 0 || wOn > 0); if (s.current()) latency = s.current()->latency; dryL.len = dryR.len = latency;
-        }
-        void process (const double* x, int n) // result in buf
-        { if (! run) { std::fill (buf, buf + kChunk, 0.0f); return; } float t[kChunk]; for (int i = 0; i < n; ++i) t[i] = (float) (x[i] * in.next()); slot->process (t, buf, n, match, mode == 0); for (int i = 0; i < n; ++i) buf[i] *= (float) out.next(); }
-    };
-    Unit unit1, unit2; ChainOrder order = defaultOrder(); std::array<int, kNumModules> where {}; uint64_t orderNow = 0; std::atomic<uint64_t> orderReq { pack (defaultOrder()) }; bool orderFading = false; int rigAt = 0, mixAt = 0, parExtra = 0, ampWait = 0;
-    double bl[kChunk] {}, br[kChunk] {}, second[kChunk] {}; Metronome::Set ms; double metTempo = 0;
-
-    static uint64_t pack (const ChainOrder& o) { uint64_t v = 0; for (int i = 0; i < kNumModules; ++i) v |= (uint64_t) o[(size_t) i] << (4 * i); return v; }
-    static ChainOrder unpacked (uint64_t v) { ChainOrder o; for (int i = 0; i < kNumModules; ++i) o[(size_t) i] = (unsigned char) (v >> (4 * i) & 15); return o; }
-    void unpack (uint64_t v) { orderNow = v; order = unpacked (v); for (int i = 0; i < kNumModules; ++i) where[order[(size_t) i]] = i; }
-    int delayOf (int m) const // audio thread: samples a module adds to the main path right now
-    { return m == mDirt ? dirtLat : m == mPitch ? (fPitch.was ? pitchLat : 0) : m == mNam ? (unit1.run && unit1.mode == 0 ? unit1.latency : 0) : m == mNam2 ? (unit2.run && unit2.mode == 0 ? unit2.latency : 0) : m == mAmp ? osLat + ampWait : m == mFlutter ? (fFlt.was ? Flutter::latency (fs) : 0) : 0; }
-
-    /** Blends a mono module into both channels: `f` gets the sum and returns the new signal. */
-    template <class F> void mono (Fade& fd, int n, F&& f) { for (int i = 0; i < n; ++i) { const double w = fd.r.next(); if (w > 0) { const double y = f (0.5 * (bl[i] + br[i])); bl[i] += w * (y - bl[i]); br[i] += w * (y - br[i]); } } }
-    template <class F> void floats (int n, F&& f) { float a[kChunk], b[kChunk]; for (int i = 0; i < n; ++i) { if (! (std::isfinite (bl[i]) && std::isfinite (br[i]))) bl[i] = br[i] = 0; a[i] = (float) bl[i]; b[i] = (float) br[i]; } f (a, b); for (int i = 0; i < n; ++i) { bl[i] = a[i]; br[i] = b[i]; } }
-    void pedal (Unit& u, int n)
-    {
-        if (! u.run || u.mode != 0) { for (int i = 0; i < n; ++i) { u.dryL.push (bl[i]); u.dryR.push (br[i]); } return; }
-        double x[kChunk]; for (int i = 0; i < n; ++i) x[i] = 0.5 * (bl[i] + br[i]);
-        u.process (x, n); for (int i = 0; i < n; ++i) { const double p = u.path.next(), g = u.gain.next(); bl[i] += p * (u.dryL.process (bl[i]) - bl[i]); br[i] += p * (u.dryR.process (br[i]) - br[i]); bl[i] += g * (u.buf[i] - bl[i]); br[i] += g * (u.buf[i] - br[i]); }
-    }
-    void amplifier (int n)
-    {
-        double m[kChunk]; for (int i = 0; i < n; ++i) m[i] = 0.5 * (bl[i] + br[i]);
-        const bool n1 = unit1.run && unit1.mode != 0, pa = fPar.active(), n2 = pa && unit2.run && unit2.mode != 0; if (n1) unit1.process (m, n); if (n2) unit2.process (m, n);
-        for (int i = 0; i < n; ++i)
-        {
-            const double wait = gAmpIn.next(); bl[i] += wait * (ampInL.process (bl[i]) - bl[i]); br[i] += wait * (ampInR.process (br[i]) - br[i]); const double pre = 0.5 * (bl[i] + br[i]);
-            const double g1 = n1 ? unit1.gain.next() : 0, nd = unit1.align.process (n1 ? unit1.buf[i] : 0.0), wA = unit1.mode == 1 ? g1 : 0, wR = unit1.mode == 2 ? g1 : 0; tapDelay.push (pre);
-            double l = ampDryL.process (bl[i]) * 0.8, r = ampDryR.process (br[i]) * 0.8;
-            { const double w = fAmp.r.next(); if (w > 0 && wA + wR < 0.9999) { const double y = osA.process (pre * kVolts, [this] (double v) { return amp.process (v); }) * gAmp.next(); l += w * (y - l); r += w * (y - r); } else gAmp.next(); }
-            bl[i] = l + wA * (nd - l); br[i] = r + wA * (nd - r); rigDelay.push (nd * 1.15); rigW[i] = wR;
-
-            if (! pa) { second[i] = 0; fVoice.r.next(); unit2.align.push (0); continue; }
-            const double g2 = n2 ? unit2.gain.next() : 0, n2d = unit2.align.process (n2 ? unit2.buf[i] : 0.0), wS = unit2.mode == 1 ? g2 : 0, wSR = unit2.mode == 2 ? g2 : 0, v2 = fVoice.r.next(); double y = 0;
-            if (wS + wSR < 0.9999) { if (v2 < 1) y += (1 - v2) * osP.process (pre * kVolts, [this] (double v) { return par.process (v); }); if (v2 > 0) y += v2 * osM.process (pre * kVolts, [this] (double v) { return parM.process (v); }); }
-            y += wS * (n2d - y); float ql, qr; parCab.process ((float) y, ql, qr); double q = 0.5 * (ql + qr); q += wSR * (n2d * 1.15 - q); second[i] = parF[1].process (parF[0].process (q));
-        }
-    }
-    double rigW[kChunk] {};
-    void rigMix (int n) // a full rig brings its own cabinet, so it replaces the signal after ours
-    { const int len = rigDelay.len; for (int i = 0; i < n; ++i) { const double w = rigW[i]; if (w > 0) { const double y = rigDelay.at (len + n - 1 - i); bl[i] += w * (y - bl[i]); br[i] += w * (y - br[i]); } } }
-    void secondMix (int n)
-    {
-        for (int i = 0; i < n; ++i)
-        {
-            const double al = gAlign.next(), iv = gInv.next(), pw = fPar.r.next(), aL = gAL.next(), aR = gAR.next(), bL = gBL.next(), bR = gBR.next(); if (pw <= 0) { parDelay.push (0); continue; }
-            parDelay.push (second[i] * iv); mainDelay.push (bl[i]); mainDelayR.push (br[i]);
-            if (capState.load (std::memory_order_relaxed) == 1) capture (0.5 * (bl[i] + br[i]), iv * parDelay.at (parExtra)); else capPos = 0;
-            const double pd = parDelay.read (1 + parExtra + std::max (0.0, al)), back = 1 + std::max (0.0, -al), l = mainDelay.read (back) * aL + pd * bL, r = mainDelayR.read (back) * aR + pd * bR;
-            bl[i] += pw * (l - bl[i]); br[i] += pw * (r - br[i]);
-        }
-    }
-    void run (int m, int n)
-    {
-        switch (m)
-        {
-            case mGate:   for (int i = 0; i < n; ++i) { const double w = fGate.r.next(); if (w > 0) { const double x = 0.5 * (bl[i] + br[i]); gate.process (x, gs); const double g = 1 + w * (gate.level() - 1); bl[i] *= g; br[i] *= g; } } break;
-            case mChug:   mono (fChug, n, [&] (double x) { return chug.process (x, cs); }); break;
-            case mDirt:   for (int i = 0; i < n; ++i) { const double x = 0.5 * (bl[i] + br[i]), w = fDirt.r.next(); bl[i] = dirtDryL.process (bl[i]); br[i] = dirtDryR.process (br[i]); if (w > 0) { const double y = dirt.process (x, ds); bl[i] += w * (y - bl[i]); br[i] += w * (y - br[i]); } } break;
-            case mPitch:  mono (fPitch, n, [&] (double x) { return pitch.process (x, cur[pitch_mix] * 0.01, pitchLat); }); break;
-            case mNam:    pedal (unit1, n); break;
-            case mNam2:   pedal (unit2, n); break;
-            case mAmp:    amplifier (n); break;
-            case mThick:
-            {
-                const bool after = where[mThick] > where[mAmp]; int i = 0;
-                for (; i < n; ++i) { const double w = fThk.r.next(); if (w > 0) { const double x = 0.5 * (bl[i] + br[i]), y = thick.process (after ? tapDelay.at (tapDelay.len + n - 1 - i) : x, x, ts); bl[i] += w * (y - bl[i]); br[i] += w * (y - br[i]); } } break;
-            }
-            case mCab:
-                for (int i = 0; i < n; ++i)
-                {
-                    const double x = 0.5 * (bl[i] + br[i]), w = fCab.r.next(), cg = gCab.next(); float cl, cr; mainCab.process ((float) x, cl, cr);
-                    const double l = bl[i] + w * (cabF[1].process (cabF[0].process (cl)) * cg - bl[i]), r = br[i] + w * (cabF[3].process (cabF[2].process (cr)) * cg - br[i]);
-                    const double mid = 0.5 * (l + r), side = 0.5 * (l - r) * gWidth.next(); bl[i] = mid + side; br[i] = mid - side;
-                }
-                break;
-            case mEq:     floats (n, [&] (float* a, float* b) { eq.process (a, b, n); }); for (int i = 0; i < n; ++i) { const double g = gEq.next(); bl[i] *= g; br[i] *= g; } break;
-            case mLofi:   for (int i = 0; i < n; ++i) { const double w = fLofi.r.next(); if (w > 0) { const double d = cur[lofi_dist] * 0.01, b = cur[lofi_blend] * 0.01 * w; bl[i] = lofiL.process (bl[i], d, b); br[i] = lofiR.process (br[i], d, b); } } break;
-            case mFlutter: for (int i = 0; i < n; ++i) { const double w = fFlt.r.next(); if (w > 0) { double a = bl[i], b = br[i]; flutter.process (a, b, fs_); bl[i] += w * (a - bl[i]); br[i] += w * (b - br[i]); } else flutter.feed (bl[i], br[i]); } break;
-            case mChorus: for (int i = 0; i < n; ++i) { const double w = fCho.r.next(); if (w > 0) { double a = bl[i], b = br[i]; chorus.process (a, b, chs); bl[i] += w * (a - bl[i]); br[i] += w * (b - br[i]); } else chorus.feed (bl[i], br[i]); } break;
-            case mDelay:  floats (n, [&] (float* a, float* b) { delay.process (a, b, n, dp); }); break;
-            case mReverb: floats (n, [&] (float* a, float* b) { reverb.process (a, b, n, rp); }); break;
-            default: break; // Parallel Amp is mixed in after the cabinet, see process()
-        }
-    }
+    Metronome::Set ms_; double metTempo = 0; double lastSemis = 1e9, invG = 1; std::array<double, 4> namW {}; std::array<Ramp, 4> rNam; Ramp gNamIn, gNamOut; bool namRun = false, namMatch = true, namPedal = false; float preB[kChunk] {}, namB[kChunk] {};
 public:
-    DIMatch match; Tuner tuner; ConvolverSlot mainCab, parCab; CaptureSlot namSlot, nam2Slot; Metronome metronome;
+    DIMatch match; Tuner tuner; ConvolverSlot mainCab, parCab; CaptureSlot namSlot; Metronome metronome;
     std::atomic<float> inPeak { 0 }, outPeakL { 0 }, outPeakR { 0 }, limiting { 0 };
     std::atomic<bool> inClip { false }; std::atomic<double> bpm { 120 }; // host tempo, for the synced delay
     static double syncedMs (int div, double tempo)
@@ -243,15 +124,14 @@ public:
         if (fs > 50000) quality = std::max (2, quality / (fs > 100000 ? 4 : 2)); // same internal rate at higher sample rates
         match.prepare (fs); autoIn.prepare (fs); gate.prepare (fs); chug.prepare (fs); dirt.prepare (fs); pitch.prepare (fs); thick.prepare (fs); tuner.prepare (fs); lofiL.prepare (fs); lofiR.prepare (fs);
         eq.prepare (fs); delay.prepare (fs); reverb.prepare (fs); flutter.prepare (fs); chorus.prepare (fs);
-        osA.prepare (quality); osP.prepare (quality); osM.prepare (quality); amp.prepare (fs * quality); par.prepare (fs * quality); parM.prepare (fs * quality); measureLatency();
+        osA.prepare (quality); osP.prepare (quality); amp.prepare (fs * quality); par.prepare (fs * quality); measureLatency();
         for (auto& b : cabF) b.reset();
         for (auto& b : parF) b.reset();
-        for (auto* d : { &ampDryL, &ampDryR, &dirtDryL, &dirtDryR }) d->prepare (64);
-        ampDryL.len = ampDryR.len = osLat; dirtDryL.len = dirtDryR.len = dirtLat; for (auto* d : { &ampInL, &ampInR }) d->prepare (2048);
-        const int most = (int) (0.03 * fs) + 4200; for (auto* d : { &tapDelay, &rigDelay, &parDelay }) d->prepare (most);
-        for (auto* d : { &mainDelay, &mainDelayR }) d->prepare ((int) (0.005 * fs) + 8);
-        unit1.prepare (fs, namSlot); unit2.prepare (fs, nam2Slot); metronome.prepare (fs); orderFading = false;
-        mainCab.prepare (fs); parCab.prepare (fs); seen.fill (1e30); lastSemis = 1e9; phase = 0; snap = true; limG = 1;
+        for (auto* d : { &ampDry, &dirtDry, &cleanTap }) d->prepare (64);
+        namDry.prepare (2048); namAlign.prepare (64); namAlign.len = osLat; namSlot.prepare (fs); namW = {};
+        ampDry.len = cleanTap.len = osLat; dirtDry.len = dirtLat;
+        for (auto* d : { &parDelay, &mainDelay, &mainDelayR }) d->prepare ((int) (0.005 * fs) + 8);
+        metronome.prepare (fs); mainCab.prepare (fs); parCab.prepare (fs); seen.fill (1e30); lastSemis = 1e9; phase = 0; snap = true; limG = 1;
         riff = TestRiff::render (fs); riffPos = 0; riffFade.reset (0); riffWas = false; capA.assign (16384, 0.0f); capB.assign (16384, 0.0f); capState = 0;
         control(); snap = true;
     }
@@ -260,11 +140,8 @@ public:
     {
         int l = osLat + dirtLat;
         if (get (pitch_on) > 0.5f) { const double b = std::round (get (pitch_tune)) + 12 * (get (pitch_oct) - 2); l += PitchShifter::latency (b, fs); }
-        const bool pa = get (par_on) > 0.5f || get (dual_on) > 0.5f; if (pa) l += 1 + (int) std::lround (std::max (0.0, -get (par_align) * 0.001 * fs));
-        const bool a = get (nam_on) > 0.5f && namSlot.isLoaded(), b2 = get (nam2_on) > 0.5f && nam2Slot.isLoaded(); int atAmp = 0;
-        if (a) { if (get (nam_mode) < 0.5f) l += namSlot.latency(); else atAmp = namSlot.latency(); }
-        if (b2) { if (get (nam2_mode) < 0.5f) l += nam2Slot.latency(); else if (pa) atAmp = std::max (atAmp, nam2Slot.latency()); }
-        l += atAmp;
+        if (get (par_on) > 0.5f) l += 1 + (int) std::lround (std::max (0.0, -get (par_align) * 0.001 * fs));
+        if (get (nam_on) > 0.5f && namSlot.isLoaded()) l += namSlot.latency();
         if (get (flt_on) > 0.5f) l += Flutter::latency (fs);
         return l;
     }
@@ -275,9 +152,6 @@ public:
         if (get (rvb_on) > 0.5f) t += get (rvb_decay) * std::max (1.0f, get (rvb_lowrt)) + get (rvb_pre) * 0.001;
         return t;
     }
-    /** Rearranges the movable modules. Safe from any thread; ignored unless every module appears exactly once. */
-    void setOrder (const ChainOrder& o) { if (isValidOrder (o)) orderReq.store (pack (o)); }
-    ChainOrder getOrder() const { return unpacked (orderReq.load()); }
     /** Audio thread, before process(): host tempo (0 = none) and position in quarter notes when it is playing. */
     void setTransport (double tempo, bool playing, double quarter)
     {
@@ -308,7 +182,7 @@ public:
         {
         if (phase == 0) control();
         const int len = std::min (kChunk - phase, n - at), end = at + len; phase = (phase + len) % kChunk;
-        for (int i = at; i < end; ++i) // input stage
+        for (int i = at; i < end; ++i) // guitar to cabinet
         {
             const int src = (int) cur[in_source];
             double x = src == 0 || inR == nullptr ? inL[i] : src == 1 ? inR[i] : 0.5 * (inL[i] + inR[i]);
@@ -327,13 +201,60 @@ public:
             if (cur[ai_protect] > 0.5) x = AutoInput::guard (x);
             pIn = std::max (pIn, std::abs (x));
 
-            bl[i - at] = br[i - at] = x;
+            { const double w = fGate.r.next(); if (w > 0) x += w * (gate.process (x, gs) - x); }
+            { const double w = fChug.r.next(); if (w > 0) x += w * (chug.process (x, cs) - x); }
+            { const double d = dirtDry.process (x), w = fDirt.r.next(); if (w > 0) { const double y = dirt.process (x, ds); x = d + w * (y - d); } else x = d; }
+            { const double w = fPitch.r.next(); if (w > 0) x += w * (pitch.process (x, cur[pitch_mix] * 0.01, pitchLat) - x); }
+
+            preB[i - at] = (float) x;
         }
-        for (int k = 0; k < kNumModules; ++k) { run (order[(size_t) k], len); if (k == rigAt) rigMix (len); if (k == mixAt) secondMix (len); }
+        if (namRun) { float t[kChunk]; for (int i = 0; i < len; ++i) t[i] = preB[i] * (float) gNamIn.next(); namSlot.process (t, namB, len, namMatch, namPedal); for (int i = 0; i < len; ++i) namB[i] *= (float) gNamOut.next(); }
+        else std::fill (namB, namB + len, 0.0f);
+        for (int i = at; i < end; ++i) // amplifiers to cabinet
+        {
+            const double nx = namB[i - at], wP = rNam[0].next(), wA = rNam[1].next(), wR = rNam[2].next(); double x = preB[i - at];
+            x += rNam[3].next() * (namDry.process (x) - x); x += wP * (nx - x); const double nd = namAlign.process (nx); const bool vxHeard = wA + wR < 0.9999;
+
+            const double pre = x; double a = ampDry.process (x) * 0.8; const double tap = cleanTap.process (pre);
+            { const double w = fAmp.r.next(); if (w > 0 && vxHeard) { const double y = osA.process (pre * kVolts, [this] (double v) { return amp.process (v); }) * gAmp.next(); a += w * (y - a); } else gAmp.next(); }
+            a += wA * (nd - a);
+            { const double w = fThk.r.next(); if (w > 0) a += w * (thick.process (tap, a, ts) - a); }
+
+            float cl, cr; mainCab.process ((float) a, cl, cr); const double w = fCab.r.next(), cg = gCab.next();
+            double l = a + w * (cabF[1].process (cabF[0].process (cl)) * cg - a), r = a + w * (cabF[3].process (cabF[2].process (cr)) * cg - a);
+            l += wR * (nd * 1.15 - l); r += wR * (nd * 1.15 - r); // a full rig brings its own cabinet
+            const double mid = 0.5 * (l + r), side = 0.5 * (l - r) * gWidth.next(); l = mid + side; r = mid - side;
+
+            const double al = gAlign.next(), bl = gBlend.next(), iv = gInv.next(), pw = fPar.r.next();
+            if (pw > 0)
+            {
+                const double y = osP.process (pre * kVolts, [this] (double v) { return par.process (v); });
+                float ql, qr; parCab.process ((float) y, ql, qr);
+                const double p = parF[1].process (parF[0].process (0.5 * (ql + qr)));
+                capture (mid, p);
+                parDelay.push (p * iv); mainDelay.push (l); mainDelayR.push (r);
+                const double pd = parDelay.read (1 + std::max (0.0, al)), back = 1 + std::max (0.0, -al), ps = std::sqrt (bl), ms = std::sqrt (1 - bl);
+                const double lWet = mainDelay.read (back) * ms + pd * ps, rWet = mainDelayR.read (back) * ms + pd * ps;
+                l += pw * (lWet - l); r += pw * (rWet - r);
+            }
+            outL[i] = (float) l; outR[i] = (float) r;
+        }
+        eq.process (outL + at, outR + at, len);
         for (int i = at; i < end; ++i)
         {
-            double l = bl[i - at], r = br[i - at];
-            const double g = gOut.next() * gOrder.next() * (1 - fMute.r.next()); l *= g; r *= g;
+            const double eg = gEq.next(); double l = outL[i] * eg, r = outR[i] * eg;
+            { const double lw = fLofi.r.next(); if (lw > 0) { const double d = cur[lofi_dist] * 0.01, b = cur[lofi_blend] * 0.01 * lw; l = lofiL.process (l, d, b); r = lofiR.process (r, d, b); } }
+
+            { const double w = fFlt.r.next(); if (w > 0) { double a = l, b = r; flutter.process (a, b, fs_); l += w * (a - l); r += w * (b - r); } else flutter.feed (l, r); }
+            { const double w = fCho.r.next(); if (w > 0) { double a = l, b = r; chorus.process (a, b, chs); l += w * (a - l); r += w * (b - r); } else chorus.feed (l, r); }
+            if (! (std::isfinite (l) && std::isfinite (r))) l = r = 0; // nothing broken may enter the delay and reverb loops
+            outL[i] = (float) l; outR[i] = (float) r;
+        }
+        delay.process (outL + at, outR + at, len, dp); reverb.process (outL + at, outR + at, len, rp);
+        for (int i = at; i < end; ++i)
+        {
+            double l = outL[i], r = outR[i];
+            const double g = gOut.next() * (1 - fMute.r.next()); l *= g; r *= g;
             if (cur[out_limit] > 0.5)
             {
                 const double pk = std::max (std::abs (l), std::abs (r)), need = pk > 0.89 ? 0.89 / pk : 1;
@@ -341,7 +262,7 @@ public:
             }
             else limG = 1;
             if (! (std::isfinite (l) && std::isfinite (r))) { l = r = 0; }
-            { const double c = metronome.process (ms); if (c != 0) { l += c; r += c; if (cur[out_limit] > 0.5) { l = AutoInput::guard (l); r = AutoInput::guard (r); } } }
+            { const double c = metronome.process (ms_); if (c != 0) { l += c; r += c; if (cur[out_limit] > 0.5) { l = AutoInput::guard (l); r = AutoInput::guard (r); } } }
             outL[i] = (float) l; outR[i] = (float) r; pL = std::max (pL, std::abs (l)); pR = std::max (pR, std::abs (r));
         }
         at = end;
