@@ -23,7 +23,7 @@ class Engine
     std::array<std::atomic<float>, kNumParams> target {}; std::array<double, kNumParams> cur {}; std::array<double, kNumParams> seen {};
 
     AutoInput autoIn; Gate gate; Chug chug; LowDirt dirt; PitchShifter pitch; Amp amp { Amp::modern() }, par { Amp::classic() };
-    Oversampler osA, osP; Thicken thick; LoFi lofiL, lofiR; Biquad cabF[4], parF[2]; Delay namDry, namAlign, ampDry, dirtDry, cleanTap, parDelay, mainDelay, mainDelayR;
+    Oversampler osA, osP; Thicken thick; LoFi lofiL, lofiR; Biquad cabF[4], parF[2]; Delay waitDry, ampDry, dirtDry, cleanTap, parDelay, mainDelay, mainDelayR;
     Gate::Set gs; Chug::Set cs; LowDirt::Set ds; Thicken::Set ts;
     vfxa::GraphicEq eq; vfxa::StudioDelay delay; vfxa::StudioReverb reverb; vfxa::StudioDelay::Params dp; vfxa::StudioReverb::Params rp; Flutter flutter; Chorus chorus; Organ organ; Shutter shutter; Shutter::Set shs; double orgL[kChunk] {}, orgR[kChunk] {}; Flutter::Set fs_; Chorus::Set chs;
     // bypass cross-fades
@@ -100,16 +100,46 @@ class Engine
         ramp (gIn, dbToGain (cur[in_gain])); ramp (gAmp, dbToGain (cur[amp_out])); ramp (gCab, dbToGain (cur[cab_level])); ramp (gOut, dbToGain (cur[out_gain]) * 0.55);
         ramp (gBlend, pc (par_blend)); ramp (gWidth, pc (cab_width)); ramp (gAlign, cur[par_align] * 0.001 * fs);
         invG += (snap ? 1 : 0.15) * ((on (par_inv) ? -1.0 : 1.0) - invG); ramp (gInv, invG); { const double m = pc (org_mix); const bool own = cur[org_route] < 0.5; orgOwn += (snap ? 1 : 0.1) * ((own ? 1 : 0) - orgOwn); ramp (gOrg, m); ramp (gOrgAmp, orgOwn); } ramp (gEq, on (eq_on) ? dbToGain (cur[eq_level]) : 1.0);
-        namSlot.control(); const bool nam = on (nam_on) && namSlot.current() != nullptr; const int mode = (int) cur[nam_mode]; const double nb = pc (nam_blend);
-        const double want[4] { nam && mode == 0 ? nb : 0, nam && mode == 1 ? nb : 0, nam && mode == 2 ? nb : 0, nam ? 1.0 : 0.0 }; // pedal, amp, rig, latency path
-        namRun = nam; for (int i = 0; i < 4; ++i) { auto& v = namW[(size_t) i]; v = snap || std::abs (want[i] - v) < 1e-4 ? want[i] : v + 0.06 * (want[i] - v); namRun |= v > 0; ramp (rNam[(size_t) i], v); }
-        namRun &= namSlot.current() != nullptr; namMatch = on (nam_match); if (nam) { namPedal = mode == 0; namDry.len = namSlot.current()->latency; } ramp (gNamIn, dbToGain (cur[nam_in])); ramp (gNamOut, dbToGain (cur[nam_out]));
+        static const Param n0[] { nam_on, nam2_on, nam3_on, pnam_on }; int wait = 0;
+        for (int u = 0; u < 4; ++u)
+        {
+            const Param o = n0[u]; const auto at = [&] (int k) { return cur[(size_t) (o + k)]; }; // on, mode, match, in, out, blend
+            if (u < 3) units[(size_t) u].control (namSlots[(size_t) u], at (0) > 0.5, (int) at (1), at (5) * 0.01, at (2) > 0.5, dbToGain (at (3)), dbToGain (at (4)), snap);
+            else units[3].control (namSlots[3], at (0) > 0.5 && fPar.was, 1 + (int) at (1), 1, true, dbToGain (at (2)), dbToGain (at (3)), snap);
+            auto& n = units[(size_t) u]; if (n.run && n.mode > 0) wait = std::max (wait, n.latency);
+        }
+        for (auto& n : units) n.align.len = osLat + std::max (0, wait - n.latency);
+        if (wait > 0) waitDry.len = wait;
+        waitW = snap || std::abs ((wait > 0) - waitW) < 1e-4 ? (wait > 0) : waitW + 0.06 * ((wait > 0) - waitW); ramp (gWait, waitW);
         ms_ = { on (met_on) && ! offline, on (met_accent), metTempo > 0 ? metTempo : cur[met_bpm], pc (met_vol), (int) cur[met_beats] + 1, (int) cur[met_sub] + 1, (int) cur[met_sound] };
         mainCab.control(); parCab.control(); gate.publish(); chug.publish(); snap = false;
     }
-    double orgOwn = 1, orgDry[kChunk] {}; Metronome::Set ms_; double metTempo = 0; double lastSemis = 1e9, invG = 1; std::array<double, 4> namW {}; std::array<Ramp, 4> rNam; Ramp gNamIn, gNamOut; bool namRun = false, namMatch = true, namPedal = false; float preB[kChunk] {}, namB[kChunk] {};
+    double orgOwn = 1, orgDry[kChunk] {}; Metronome::Set ms_; double metTempo = 0; double lastSemis = 1e9, invG = 1; double waitW = 0; Ramp gWait; double preB[kChunk] {};
+
+    /** One capture. Mode 0: pedal, in series. 1 and 2: amp and full rig, beside the built-in amplifier. */
+    struct Unit
+    {
+        CaptureSlot* slot = nullptr; double w = 0, wOn = 0; Ramp gain, path, in, out; Delay dry, align; bool run = false, match = true; int mode = 0, latency = 0; float buf[kChunk] {};
+        void prepare (double fs, CaptureSlot& s) { slot = &s; s.prepare (fs); dry.prepare (2048); align.prepare (4096); w = wOn = 0; run = false; }
+        void control (CaptureSlot& s, bool on, int want, double blend, bool m, double gi, double go, bool snap)
+        {
+            slot = &s; s.control(); on = on && s.current() != nullptr; match = m; if (snap || w < 1e-4) mode = want; // a change of use fades out first
+            const auto glide = [&] (double& v, double t) { v = snap || std::abs (t - v) < 1e-4 ? t : v + 0.06 * (t - v); }; glide (w, on && mode == want ? blend : 0); glide (wOn, on ? 1 : 0);
+            const auto ramp = [&] (Ramp& r, double v) { if (snap) r.reset (v); else r.to (v, kChunk); }; ramp (gain, w); ramp (path, wOn); ramp (in, gi); ramp (out, go);
+            run = s.current() != nullptr && (on || w > 0 || wOn > 0); if (s.current()) latency = s.current()->latency; dry.len = latency;
+        }
+        void process (const double* x, int n) // result in buf
+        { if (! run) { std::fill (buf, buf + kChunk, 0.0f); return; } float t[kChunk]; for (int i = 0; i < n; ++i) t[i] = (float) x[i] * (float) in.next(); slot->process (t, buf, n, match, mode == 0); for (int i = 0; i < n; ++i) buf[i] *= (float) out.next(); }
+        void pedal (double* x, int n)
+        {
+            if (! run || mode != 0) { for (int i = 0; i < n; ++i) dry.push (x[i]); return; }
+            process (x, n); for (int i = 0; i < n; ++i) { const double g = gain.next(); x[i] += path.next() * (dry.process (x[i]) - x[i]); x[i] += g * (buf[i] - x[i]); }
+        }
+        bool beside() const { return run && mode != 0; }
+    };
+    std::array<Unit, 4> units; // NAM, NAM 2, NAM 3, and the parallel amp's own
 public:
-    DIMatch match; Tuner tuner; ConvolverSlot mainCab, parCab; CaptureSlot namSlot; Metronome metronome;
+    DIMatch match; Tuner tuner; ConvolverSlot mainCab, parCab; std::array<CaptureSlot, 4> namSlots; Metronome metronome;
     std::atomic<float> inPeak { 0 }, outPeakL { 0 }, outPeakR { 0 }, limiting { 0 };
     std::atomic<bool> inClip { false }; std::atomic<double> bpm { 120 }; // host tempo, for the synced delay
     static double shutterRate (int div, double tempo) { static const double beats[] { 1, 0.5, 1.0 / 3, 0.25, 1.0 / 6, 0.125, 0.0625 }; return clampv (tempo, 20.0, 400.0) / 60 / beats[clampv (div, 0, 6)]; } // steps per second
@@ -137,7 +167,7 @@ public:
         for (auto& b : cabF) b.reset();
         for (auto& b : parF) b.reset();
         for (auto* d : { &ampDry, &dirtDry, &cleanTap }) d->prepare (64);
-        namDry.prepare (2048); namAlign.prepare (64); namAlign.len = osLat; namSlot.prepare (fs); namW = {};
+        waitDry.prepare (2048); waitW = 0; for (size_t u = 0; u < 4; ++u) units[u].prepare (fs, namSlots[u]);
         ampDry.len = cleanTap.len = osLat; dirtDry.len = dirtLat;
         for (auto* d : { &parDelay, &mainDelay, &mainDelayR }) d->prepare ((int) (0.005 * fs) + 8);
         metronome.prepare (fs); organ.prepare (fs); shutter.prepare (fs); mainCab.prepare (fs); parCab.prepare (fs); seen.fill (1e30); lastSemis = 1e9; phase = 0; snap = true; limG = 1;
@@ -150,7 +180,10 @@ public:
         int l = osLat + dirtLat;
         if (get (pitch_on) > 0.5f) { const double b = std::round (get (pitch_tune)) + 12 * (get (pitch_oct) - 2); l += PitchShifter::latency (b, fs); }
         if (get (par_on) > 0.5f) l += 1 + (int) std::lround (std::max (0.0, -get (par_align) * 0.001 * fs));
-        if (get (nam_on) > 0.5f && namSlot.isLoaded()) l += namSlot.latency();
+        int beside = 0; static const Param n0[] { nam_on, nam2_on, nam3_on };
+        for (size_t u = 0; u < 3; ++u) if (get (n0[u]) > 0.5f && namSlots[u].isLoaded()) { if (get (n0[u] + 1) < 0.5f) l += namSlots[u].latency(); else beside = std::max (beside, namSlots[u].latency()); }
+        if (get (par_on) > 0.5f && get (pnam_on) > 0.5f && namSlots[3].isLoaded()) beside = std::max (beside, namSlots[3].latency());
+        l += beside;
         if (get (flt_on) > 0.5f) l += Flutter::latency (fs);
         return l;
     }
@@ -221,31 +254,32 @@ public:
                 if (w > 0) { organ.process (x, a, b); x = x * (1 - into * std::max (0.0, 2 * m - 1)) + into * std::min (1.0, 2 * m) * (a + b) * 1.1; }
                 orgL[i - at] = a * 6.5 * w * own * std::min (1.0, 2 * m); orgR[i - at] = b * 6.5 * w * own * std::min (1.0, 2 * m); orgDry[i - at] = 1 - w * own * std::max (0.0, 2 * m - 1);
             }
-            preB[i - at] = (float) x;
+            preB[i - at] = (double) (float) x;
         }
-        if (namRun) { float t[kChunk]; for (int i = 0; i < len; ++i) t[i] = preB[i] * (float) gNamIn.next(); namSlot.process (t, namB, len, namMatch, namPedal); for (int i = 0; i < len; ++i) namB[i] *= (float) gNamOut.next(); }
-        else std::fill (namB, namB + len, 0.0f);
+        for (size_t u = 0; u < 3; ++u) units[u].pedal (preB, len);
+        for (auto& u : units) if (u.beside()) u.process (preB, len);
         for (int i = at; i < end; ++i) // amplifiers to cabinet
         {
-            const double nx = namB[i - at], wP = rNam[0].next(), wA = rNam[1].next(), wR = rNam[2].next(); double x = preB[i - at];
-            x += rNam[3].next() * (namDry.process (x) - x); x += wP * (nx - x); const double nd = namAlign.process (nx); const bool vxHeard = wA + wR < 0.9999;
+            double x = preB[i - at], nd[4], wA[4], wR[4], heard = 1;
+            for (size_t u = 0; u < 4; ++u) { auto& n = units[u]; const bool on = n.beside(); const double g = on ? n.gain.next() : 0; nd[u] = n.align.process (on ? n.buf[i - at] : 0.0); wA[u] = n.mode == 1 ? g : 0; wR[u] = n.mode == 2 ? g : 0; if (u < 3) heard *= 1 - g; }
+            x += gWait.next() * (waitDry.process (x) - x); const bool vxHeard = heard > 1e-4;
 
             const double pre = x; double a = ampDry.process (x) * 0.8; const double tap = cleanTap.process (pre);
             { const double w = fAmp.r.next(); if (w > 0 && vxHeard) { const double y = osA.process (pre * kVolts, [this] (double v) { return amp.process (v); }) * gAmp.next(); a += w * (y - a); } else gAmp.next(); }
-            a += wA * (nd - a);
+            for (size_t u = 0; u < 3; ++u) a += wA[u] * (nd[u] - a);
             { const double w = fThk.r.next(); if (w > 0) a += w * (thick.process (tap, a, ts) - a); }
 
             float cl, cr; mainCab.process ((float) a, cl, cr); const double w = fCab.r.next(), cg = gCab.next();
             double l = a + w * (cabF[1].process (cabF[0].process (cl)) * cg - a), r = a + w * (cabF[3].process (cabF[2].process (cr)) * cg - a);
-            l += wR * (nd * 1.15 - l); r += wR * (nd * 1.15 - r); // a full rig brings its own cabinet
+            for (size_t u = 0; u < 3; ++u) { l += wR[u] * (nd[u] * 1.15 - l); r += wR[u] * (nd[u] * 1.15 - r); } // a full rig brings its own cabinet
             const double mid = 0.5 * (l + r), side = 0.5 * (l - r) * gWidth.next(); l = mid + side; r = mid - side;
 
             const double al = gAlign.next(), bl = gBlend.next(), iv = gInv.next(), pw = fPar.r.next();
             if (pw > 0)
             {
-                const double y = osP.process (pre * kVolts, [this] (double v) { return par.process (v); });
-                float ql, qr; parCab.process ((float) y, ql, qr);
-                const double p = parF[1].process (parF[0].process (0.5 * (ql + qr)));
+                double y = wA[3] + wR[3] > 0.9999 ? 0.0 : osP.process (pre * kVolts, [this] (double v) { return par.process (v); }); y += wA[3] * (nd[3] - y);
+                float ql, qr; parCab.process ((float) y, ql, qr); double q = 0.5 * (ql + qr); q += wR[3] * (nd[3] * 1.15 - q);
+                const double p = parF[1].process (parF[0].process (q));
                 capture (mid, p);
                 parDelay.push (p * iv); mainDelay.push (l); mainDelayR.push (r);
                 const double pd = parDelay.read (1 + std::max (0.0, al)), back = 1 + std::max (0.0, -al), ps = std::sqrt (bl), ms = std::sqrt (1 - bl);
@@ -279,7 +313,7 @@ public:
             }
             else limG = 1;
             if (! (std::isfinite (l) && std::isfinite (r))) { l = r = 0; }
-            { const double c = metronome.process (ms_); if (c != 0) { l += c; r += c; if (cur[out_limit] > 0.5) { l = AutoInput::guard (l); r = AutoInput::guard (r); } } }
+            { const double c = metronome.process (ms_); if (c != 0) { l += c; r += c; l = AutoInput::guard (l); r = AutoInput::guard (r); } }
             outL[i] = (float) l; outR[i] = (float) r; pL = std::max (pL, std::abs (l)); pR = std::max (pR, std::abs (r));
         }
         at = end;

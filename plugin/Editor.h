@@ -31,7 +31,7 @@ public:
     void paint (juce::Graphics&) override; void resized() override;
     void select (const juce::String& module); juce::String selected() const { return current; }
     enum Page { none, presetPage, irPage, namPage, metroPage, midiPage, tunerPage, settingsPage };
-    void open (Page, VXProcessor::Slot slot = VXProcessor::mainCab); void close(); Page page() const { return openPage; }
+    void open (Page, VXProcessor::Slot slot = VXProcessor::mainCab, int unit = 0); void close(); Page page() const { return openPage; }
     void tick(); void setDropHint (bool b) { dropHint = b; repaint(); }
     VXProcessor& proc; juce::AudioProcessorEditor& window;
     std::function<void (bool)> tooltipsChanged;

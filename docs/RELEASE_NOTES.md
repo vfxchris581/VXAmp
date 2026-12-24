@@ -1,7 +1,7 @@
 First public build of VXAmp.
 
 **In this version**
-- NAM loader for A1 and A2 captures: use one as a pedal, as the amp, or as a full rig
+- Four NAM slots for A1 and A2 captures: three on the main chain (as pedals, amps or full rigs) and one in the parallel amp
 - 16-band EQ, flutter, chorus, delay and reverb
 - Organ: play drawbar organ from the guitar, chords included, with a rotating speaker
 - Shutter: tempo-locked chops and stutters with intervals that stay in key

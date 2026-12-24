@@ -4,7 +4,7 @@
 #endif
 using namespace juce;
 using APVTS = AudioProcessorValueTreeState;
-static const char* kChain[] = { "Input", "DI Match", "Auto Input", "Gate", "Chug", "Low Dirt", "Pitch", "NAM", "Amplifier", "Thicken", "Parallel Amp", "Cabinet", "Organ", "EQ", "Lo-Fi", "Flutter", "Chorus", "Shutter", "Delay", "Reverb", "Output" };
+static const char* kChain[] = { "Input", "DI Match", "Auto Input", "Gate", "Chug", "Low Dirt", "Pitch", "NAM", "NAM 2", "NAM 3", "Amplifier", "Thicken", "Parallel Amp", "Cabinet", "Organ", "EQ", "Lo-Fi", "Flutter", "Chorus", "Shutter", "Delay", "Reverb", "Output" };
 static int switchOf (const String& m) { for (int p = 0; p < vx::kNumParams; ++p) if (m == vx::kParams[p].module && m == vx::kParams[p].name && vx::kParams[p].kind == vx::Kind::Toggle) return p; return -1; }
 static float hzToX (double f, Rectangle<float> r) { return r.getX() + r.getWidth() * (float) (std::log (f / 40) / std::log (12000.0 / 40)); }
 
@@ -79,7 +79,8 @@ struct RigView::Tile : Component, SettableTooltipClient
         const bool sel = v.selected() == name, act = on() && ! cleansed(); auto r = getLocalBounds().toFloat().reduced (2); g.setColour (sel ? col::raised.brighter (0.06f) : col::panel); g.fillRoundedRectangle (r, 5); g.setColour (sel ? col::ember : isMouseOver() ? col::faint : col::line); g.drawRoundedRectangle (r, 5, sel ? 1.6f : 1.0f);
         if (sw >= 0) { const auto l = led(); if (act) { g.setColour (col::ember.withAlpha (0.25f)); g.fillEllipse (l.expanded (4)); } g.setColour (act ? col::ember : col::bg); g.fillEllipse (l); g.setColour (act ? col::ember.brighter (0.4f) : col::faint); g.drawEllipse (l.reduced (0.5f), 1); }
         else { g.setColour (col::faint); g.fillRect (r.getCentreX() - 6, 18.0f, 12.0f, 2.0f); }
-        g.setColour (act ? col::text : Colour (0xff80848c)); g.setFont (fonts::label (15.5f)); g.drawFittedText (name, getLocalBounds().withTrimmedTop (32).withTrimmedBottom (6).reduced (3, 0), Justification::centred, name.containsChar (' ') ? 2 : 1, 0.8f);
+        g.setColour (act ? col::text : Colour (0xff80848c)); g.setFont (fonts::label (15)); const int gap = name.length() > 7 ? name.indexOfChar (' ') : -1; auto tr = getLocalBounds().withTrimmedTop (34).withTrimmedBottom (8).reduced (2, 0);
+        if (gap > 0) { auto up = tr.removeFromTop (tr.getHeight() / 2); g.drawFittedText (name.substring (0, gap), up.withTrimmedTop (3), Justification::centred, 1, 0.8f); g.drawFittedText (name.substring (gap + 1), tr.withTrimmedBottom (3), Justification::centred, 1, 0.8f); } else g.drawFittedText (name, tr, Justification::centred, 1, 0.8f);
         if (cleansed()) { g.setColour (col::faint); g.drawLine (r.getX() + 14, 57, r.getRight() - 14, 57, 1.5f); }
     }
     void mouseEnter (const MouseEvent&) override { repaint(); } void mouseExit (const MouseEvent&) override { repaint(); }
@@ -127,7 +128,7 @@ struct Plot : Component
 //==============================================================================
 struct RigView::Panel : Component
 {
-    RigView& v; VXProcessor& p; String module; OwnedArray<Component> controls; OwnedArray<Knob> knobs; std::vector<Component*> sides; Plot plot; TextButton act; Label status; int irSeen = -1, meSeen = -1; std::vector<float> hist = std::vector<float> (150, 0.0f); size_t hi = 0; bool aligning = false;
+    RigView& v; VXProcessor& p; String module; OwnedArray<Component> controls; OwnedArray<Knob> knobs; std::vector<Component*> sides; Plot plot; TextButton act, namAct; Label status; int irSeen = -1, meSeen = -1; std::vector<float> hist = std::vector<float> (150, 0.0f); size_t hi = 0; bool aligning = false;
     enum Extra { nothing, di, autoIn, gate, chug, pitch, cab, par, eq, dly, nam, org, sht } extra = nothing;
     Panel (RigView& r, const String& m) : v (r), p (r.proc), module (m)
     {
@@ -138,19 +139,19 @@ struct RigView::Panel : Component
             Component* c = nullptr; if (vx::kParams[i].kind == vx::Kind::Float) c = knobs.add (new Knob (p, i, 16, (m == "EQ" && i != vx::eq_level) || (i >= vx::org_b1 && i <= vx::org_b9) || (i >= vx::sht_i1 && i <= vx::sht_i8))); else { c = vx::kParams[i].kind == vx::Kind::Choice ? (Component*) new Choice (p, i) : new Switch (p, i); controls.add (c); sides.push_back (c); }
             addAndMakeVisible (c);
         }
-        extra = m == "DI Match" ? di : m == "Auto Input" ? autoIn : m == "Gate" ? gate : m == "Chug" ? chug : m == "Pitch" ? pitch : m == "Cabinet" ? cab : m == "Parallel Amp" ? par : m == "EQ" ? eq : m == "Delay" ? dly : m == "NAM" ? nam : m == "Organ" ? org : m == "Shutter" ? sht : nothing;
+        extra = m == "DI Match" ? di : m == "Auto Input" ? autoIn : m == "Gate" ? gate : m == "Chug" ? chug : m == "Pitch" ? pitch : m == "Cabinet" ? cab : m == "Parallel Amp" ? par : m == "EQ" ? eq : m == "Delay" ? dly : m.startsWith ("NAM") ? nam : m == "Organ" ? org : m == "Shutter" ? sht : nothing;
         status.setFont (fonts::body (14)); status.setColour (Label::textColourId, col::dim); status.setJustificationType (Justification::centredLeft); status.setMinimumHorizontalScale (0.8f);
         if (extra == di || extra == cab || extra == par) addAndMakeVisible (plot);
         if (extra != nothing) addAndMakeVisible (status);
         if (extra == di) { act.setButtonText ("Analyse my guitar"); act.setTooltip ("Then play open strings and some chugs for about six seconds."); plot.empty = "No measurement yet. Press Analyse, then play for six seconds."; act.onClick = [this] { p.engine.match.startAnalysis(); }; }
         if (extra == autoIn) { act.setButtonText ("Start over"); act.setTooltip ("Forgets the learned gain and measures again."); act.onClick = [this] { p.engine.recallAutoGain (0); }; }
         if (extra == cab || extra == par) { act.setTooltip ("Choose a factory cabinet or your own impulse response. You can also drop a WAV file on the window."); act.onClick = [this] { v.open (irPage, slot()); }; }
-        if (extra == nam) { act.setTooltip ("Choose a .nam file. You can also drop one on the window."); act.onClick = [this] { v.open (namPage); }; }
+        if (extra == nam) { act.setTooltip ("Choose a .nam file. You can also drop one on the window."); act.onClick = [this] { v.open (namPage, VXProcessor::mainCab, unit()); }; }
         if (extra == eq) { act.setButtonText ("Flat"); act.setTooltip ("Sets every band back to 0 dB."); act.onClick = [this] { for (int b = vx::eq_b01; b <= vx::eq_level; ++b) { auto* q = p.apvts.getParameter (vx::kParams[b].id); q->beginChangeGesture(); q->setValueNotifyingHost (q->getDefaultValue()); q->endChangeGesture(); } }; }
         if (extra == sht) { act.setButtonText ("Interval patterns..."); act.setTooltip ("Ready-made interval sequences. Edit them with the eight faders."); act.onClick = [this] { intervalMenu(); }; }
         if (extra == org) { act.setButtonText ("Registrations..."); act.setTooltip ("Ready-made drawbar settings."); act.onClick = [this] { drawbarMenu(); }; }
         if (extra == di || extra == autoIn || extra == cab || extra == par || extra == nam || extra == eq || extra == sht || extra == org) addAndMakeVisible (act);
-        if (extra == par) { auto* b = new TextButton ("Auto Align"); b->setTooltip ("Play a chug: finds the offset and polarity where both amps add up."); b->onClick = [this] { aligning = true; p.engine.startAlign(); }; controls.add (b); sides.push_back (b); addAndMakeVisible (b); }
+        if (extra == par) { addAndMakeVisible (namAct); namAct.setTooltip ("Choose a NAM capture for the parallel amp. With this panel open you can also drop a .nam file on the window."); namAct.onClick = [this] { v.open (namPage, VXProcessor::parCab, unit()); }; auto* b = new TextButton ("Auto Align"); b->setTooltip ("Play a chug: finds the offset and polarity where both amps add up."); b->onClick = [this] { aligning = true; p.engine.startAlign(); }; controls.add (b); sides.push_back (b); addAndMakeVisible (b); }
     }
     void put (int id, float x) { auto* q = p.apvts.getParameter (vx::kParams[id].id); q->beginChangeGesture(); q->setValueNotifyingHost (q->convertTo0to1 (x)); q->endChangeGesture(); }
     struct Pattern { const char* name; std::vector<int> v; int scale; };
@@ -170,6 +171,7 @@ struct RigView::Panel : Component
         auto f = r.removeFromLeft (count * faderW).withTrimmedTop (-4).withTrimmedBottom (-6); for (int i = 0; i < count; ++i) knobs[i]->setBounds (f.removeFromLeft (faderW)); r.removeFromLeft (10); const int w = r.getWidth() / perRow, h = rows > 1 ? r.getHeight() / rows : jmin (140, r.getHeight()); auto a = r.withSizeKeepingCentre (r.getWidth(), h * rows);
         for (int i = count; i < knobs.size(); ++i) { const int k = i - count; knobs[i]->setBounds (Rectangle<int> (a.getX() + (k % perRow) * w, a.getY() + (k / perRow) * h, w, h).reduced (2, 0)); }
     }
+    int unit() const { return extra == par ? 3 : module == "NAM 2" ? 1 : module == "NAM 3" ? 2 : 0; }
     VXProcessor::Slot slot() const { return extra == par ? VXProcessor::parCab : VXProcessor::mainCab; }
     void resized() override
     {
@@ -182,8 +184,8 @@ struct RigView::Panel : Component
         if (extra == org) { faderPanel (r, 9, 46, 5, 1, 1); return; }
         if (extra == sht) { status.setBounds (120, 13, 560, 26); faderPanel (r, 8, 44, 3, 2, 2); return; }
         if (extra == dly) status.setBounds (120, 13, 500, 26);
-        else if (extra != nothing) { auto e = r.removeFromRight (extra == par ? 250 : 320); r.removeFromRight (20); status.setBounds (e.removeFromBottom (24)); if (act.isVisible()) { act.setBounds (e.removeFromTop (32)); e.removeFromTop (8); } plot.setBounds (e); live = e; }
-        if (! sides.empty()) { const int sw = extra == par ? 118 : 150; auto s = r.removeFromRight (sw); r.removeFromRight (16); for (auto* c : sides) { if (s.getHeight() < 32) { s = r.removeFromRight (sw - 26); r.removeFromRight (16); } c->setBounds (s.removeFromTop (dynamic_cast<Choice*> (c) ? 58 : 32)); s.removeFromTop (8); } }
+        else if (extra != nothing) { auto e = r.removeFromRight (extra == par ? 250 : 320); r.removeFromRight (20); status.setBounds (e.removeFromBottom (24)); if (extra == par) { namAct.setBounds (e.removeFromTop (30)); e.removeFromTop (6); } if (act.isVisible()) { act.setBounds (e.removeFromTop (32)); e.removeFromTop (8); } plot.setBounds (e); live = e; }
+        if (! sides.empty()) { const int sw = extra == par ? 118 : 150; auto s = r.removeFromRight (sw); r.removeFromRight (16); for (auto* c : sides) { if (s.getHeight() < 32) { s = r.removeFromRight (extra == par ? sw : sw - 26); r.removeFromRight (16); } c->setBounds (s.removeFromTop (dynamic_cast<Choice*> (c) ? 58 : 32)); s.removeFromTop (8); } }
         if (knobs.isEmpty()) return; const int rows = knobs.size() > 7 ? 2 : 1, per = (knobs.size() + rows - 1) / rows; const int w = jmin (rows > 1 ? 150 : 118, r.getWidth() / per), h = rows > 1 ? r.getHeight() / 2 : jmin (150, r.getHeight()); auto area = r.withSizeKeepingCentre (r.getWidth(), h * rows).withX (r.getX());
         for (int i = 0; i < knobs.size(); ++i) knobs[i]->setBounds (Rectangle<int> (area.getX() + (i % per) * w, area.getY() + (i / per) * h, w, h).reduced (4, 0));
     }
@@ -205,22 +207,27 @@ struct RigView::Panel : Component
             const int st = e.shutterStep(), len = roundToInt (p.apvts.getRawParameterValue ("sht_steps")->load()); if (st != meSeen || len != irSeen) { meSeen = st; irSeen = len; for (int i = 0; i < 8; ++i) { knobs[i]->setAlpha (i < len ? 1.0f : 0.35f); knobs[i]->l.setColour (Label::textColourId, i == st ? col::ember : col::dim); } }
             const bool sync = *p.apvts.getRawParameterValue ("sht_sync") > 0.5f; say (sync ? "Locked to " + String (e.bpm.load(), 1) + " BPM. The faders set an interval for each step." : "Free running. The faders set an interval for each step.");
         }
-        if (extra == nam && irSeen != p.irVersion) { irSeen = p.irVersion; const auto err = p.namError(); act.setButtonText (p.hasNam() ? File (p.namPath()).getFileNameWithoutExtension() : "Load a NAM capture..."); say (err.isNotEmpty() ? err : ! p.hasNam() ? "Nothing loaded yet. The signal passes unchanged." : String(), err.isNotEmpty()); repaint (live); }
+        if (extra == nam && irSeen != p.irVersion) { irSeen = p.irVersion; const auto err = p.namError (unit()); act.setButtonText (p.hasNam (unit()) ? File (p.namPath (unit())).getFileNameWithoutExtension() : "Load a NAM capture..."); say (err.isNotEmpty() ? err : ! p.hasNam (unit()) ? "Nothing loaded yet. The signal passes unchanged." : String(), err.isNotEmpty()); repaint (live); }
         if (extra == autoIn) say (*p.apvts.getRawParameterValue ("ai_on") > 0.5f ? "Strum hard. It settles by itself." : "Switched off");
         if (extra == gate) { hist[hi++ % hist.size()] = e.gateGain(); repaint (live); say ("Gate opening, last 5 seconds"); }
         if (extra == chug) say ("Palm mute detector");
         if (extra == pitch) { const auto get = [this] (const char* n) { return (double) p.apvts.getRawParameterValue (n)->load(); }; const double st = get ("pitch_tune") + 12 * (get ("pitch_oct") - 2) + get ("pitch_wham") * 0.01 * get ("pitch_rng"); if (st != lastPr) { lastPr = st; repaint (live); } say ("Total shift. Adds " + String (1000.0 * vx::PitchShifter::latency (st - get ("pitch_wham") * 0.01 * get ("pitch_rng"), 48000) / 48000, 0) + " ms of delay."); }
+        if (extra == par)
+        {
+            const bool cap = p.hasNam (3) && *p.apvts.getRawParameterValue ("pnam_on") > 0.5f; for (auto* k : knobs) { const int q = k->param; const bool own = q == vx::par_gain || q == vx::par_low || q == vx::par_mid || q == vx::par_high, theirs = q == vx::pnam_in || q == vx::pnam_out; k->setEnabled (own ? ! cap : theirs ? cap : true); k->setAlpha (k->isEnabled() ? 1.0f : 0.4f); }
+            namAct.setButtonText (p.hasNam (3) ? "NAM: " + File (p.namPath (3)).getFileNameWithoutExtension() : String ("Load a NAM capture..."));
+        }
         if (extra == cab || extra == par) if (irSeen != p.irVersion) { irSeen = p.irVersion; act.setButtonText (p.irName (slot())); plot.setIR (p.irCopy (slot())); }
-        if (extra == cab || extra == par) { const auto err = p.irError (slot()); if (aligning) { say ("Play a chug..."); if (e.alignReady()) { aligning = false; const auto a = e.finishAlign(); if (a.ok) for (auto [n, x] : { std::pair { "par_align", (float) a.ms }, std::pair { "par_inv", a.invert ? 1.0f : 0.0f } }) { auto* q = p.apvts.getParameter (n); q->beginChangeGesture(); q->setValueNotifyingHost (q->convertTo0to1 (x)); q->endChangeGesture(); } } } else say (err.isNotEmpty() ? err : p.irCopy (slot()).stereo() ? "Stereo response" : "Mono response", err.isNotEmpty()); }
+        if (extra == cab || extra == par) { const auto err = p.irError (slot()); if (aligning) { say ("Play a chug..."); if (e.alignReady()) { aligning = false; const auto a = e.finishAlign(); if (a.ok) for (auto [n, x] : { std::pair { "par_align", (float) a.ms }, std::pair { "par_inv", a.invert ? 1.0f : 0.0f } }) { auto* q = p.apvts.getParameter (n); q->beginChangeGesture(); q->setValueNotifyingHost (q->convertTo0to1 (x)); q->endChangeGesture(); } } } else if (extra == par && p.namError (3).isNotEmpty()) say (p.namError (3), true); else say (err.isNotEmpty() ? err : p.irCopy (slot()).stereo() ? "Stereo response" : "Mono response", err.isNotEmpty()); }
     }
     double lastPr = -99;
     void paint (Graphics& g) override
     {
         g.setColour (col::panel); g.fillRoundedRectangle (getLocalBounds().toFloat(), 8); g.setColour (col::line); g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (0.5f), 8, 1); g.setColour (col::text); g.setFont (fonts::label (24)); g.drawText (module, 20, 10, 300, 30, Justification::centredLeft);
         const auto r = live.toFloat();
-        if (extra == nam && p.hasNam())
+        if (extra == nam && p.hasNam (unit()))
         {
-            const auto i = p.namInfo(); g.setColour (col::bg); g.fillRoundedRectangle (r, 5); auto in = r.reduced (14, 10); const auto row = [&] (const String& k, const String& x) { auto q = in.removeFromTop (24); g.setFont (fonts::body (14.5f)); g.setColour (col::dim); g.drawText (k, q.removeFromLeft (100), Justification::centredLeft); g.setColour (col::text); g.drawFittedText (x, q.toNearestInt(), Justification::centredLeft, 1, 0.8f); };
+            const auto i = p.namInfo (unit()); g.setColour (col::bg); g.fillRoundedRectangle (r, 5); auto in = r.reduced (14, 10); const auto row = [&] (const String& k, const String& x) { auto q = in.removeFromTop (24); g.setFont (fonts::body (14.5f)); g.setColour (col::dim); g.drawText (k, q.removeFromLeft (100), Justification::centredLeft); g.setColour (col::text); g.drawFittedText (x, q.toNearestInt(), Justification::centredLeft, 1, 0.8f); };
             if (! i.name.empty()) row ("Name", String::fromUTF8 (i.name.c_str())); row ("Type", String (i.architecture == "SlimmableContainer" ? "A2" : i.architecture) + ", file version " + i.version); row ("Made at", String (i.sampleRate / 1000, 1) + " kHz"); row ("Input level", i.calibrated ? "Stored in the file" : "Not stated, using standard"); if (! i.gear.empty()) row ("Gear", String (i.gear).replaceCharacter ('_', ' '));
         }
         if (extra == autoIn) { const float gdb = p.engine.autoGainDb(); g.setColour (col::text); g.setFont (fonts::label (64)); g.drawText ((gdb > 0 ? "+" : "") + String (gdb, 1) + " dB", r, Justification::centred); }
@@ -312,19 +319,19 @@ struct IRPageC : Page
 struct NamPageC : Page
 {
     VXProcessor& p; Rows list; std::vector<String> src; TextButton file { "Load a file..." }, folder { "Open capture folder" }, riff { "Test riff" }; TextEditor search; Label msg; std::unique_ptr<FileChooser> fc; std::unique_ptr<Choice> mode; Array<File> found; int seen = -1;
-    explicit NamPageC (VXProcessor& q) : Page ("NAM captures"), p (q)
+    int unit; NamPageC (VXProcessor& q, int u) : Page (u == 3 ? "Parallel amp NAM capture" : u ? "NAM " + String (u + 1) + " captures" : String ("NAM captures")), p (q), unit (u)
     {
-        mode = std::make_unique<Choice> (p, vx::nam_mode); for (Component* c : std::initializer_list<Component*> { &list, &file, &folder, &riff, &search, &msg, mode.get() }) addAndMakeVisible (c); msg.setFont (fonts::body (14)); search.setFont (fonts::body (15.5f)); search.setIndents (10, 7); search.setTextToShowWhenEmpty ("Search captures", col::dim); search.onTextChange = [this] { fill(); };
+        mode = std::make_unique<Choice> (p, u == 3 ? vx::pnam_mode : u == 2 ? vx::nam3_mode : u == 1 ? vx::nam2_mode : vx::nam_mode); for (Component* c : std::initializer_list<Component*> { &list, &file, &folder, &riff, &search, &msg, mode.get() }) addAndMakeVisible (c); msg.setFont (fonts::body (14)); search.setFont (fonts::body (15.5f)); search.setIndents (10, 7); search.setTextToShowWhenEmpty ("Search captures", col::dim); search.onTextChange = [this] { fill(); };
         riff.setTooltip ("Plays a built-in low-tuned riff through the whole rig, so you can compare without a guitar."); riff.onClick = [this] { p.engine.playRiff (! p.engine.riffPlaying()); }; list.cw = 20; list.pick = [this] (int r) { use (src[(size_t) r]); }; list.twice = [this] (int) { onClose(); };
         file.onClick = [this] { fc = std::make_unique<FileChooser> ("Load a NAM capture", File::getSpecialLocation (File::userDocumentsDirectory), "*.nam"); fc->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles, [this] (const FileChooser& f) { if (f.getResult().existsAsFile()) { use (f.getResult().getFullPathName()); scan(); } }); };
         folder.setTooltip ("Captures you put in this folder, or in folders inside it, always show up in this list."); folder.onClick = [this] { p.presets.namFolder().createDirectory(); p.presets.namFolder().revealToUser(); }; scan();
     }
     ~NamPageC() override { p.engine.playRiff (false); }
-    void use (const String& f) { if (p.loadNam (f).isEmpty() && *p.apvts.getRawParameterValue ("nam_on") < 0.5f) { auto* q = p.apvts.getParameter ("nam_on"); q->beginChangeGesture(); q->setValueNotifyingHost (1); q->endChangeGesture(); } }
-    void scan() { found = p.presets.namFolder().findChildFiles (File::findFiles, true, "*.nam"); found.sort(); if (found.size() > 5000) found.removeRange (5000, found.size()); const File now (p.namPath()); if (p.hasNam() && ! found.contains (now)) found.insert (0, now); fill(); }
+    void use (const String& f) { if (! p.loadNam (unit, f).isEmpty()) return; const auto on = [this] (const String& id) { if (*p.apvts.getRawParameterValue (id) > 0.5f) return; auto* q = p.apvts.getParameter (id); q->beginChangeGesture(); q->setValueNotifyingHost (1); q->endChangeGesture(); }; on (VXProcessor::namSwitch (unit)); if (unit == 3) on ("par_on"); }
+    void scan() { found = p.presets.namFolder().findChildFiles (File::findFiles, true, "*.nam"); found.sort(); if (found.size() > 5000) found.removeRange (5000, found.size()); const File now (p.namPath (unit)); if (p.hasNam (unit) && ! found.contains (now)) found.insert (0, now); fill(); }
     void fill() { list.rows.clear(); src.clear(); for (auto& x : found) if (x.getFileNameWithoutExtension().containsIgnoreCase (search.getText())) { list.rows.push_back ({ x.getFileNameWithoutExtension(), x.getParentDirectory().getFileName(), {} }); src.push_back (x.getFullPathName()); } mark(); }
-    void mark() { const auto i = std::find (src.begin(), src.end(), p.namPath()); list.show (i == src.end() ? -1 : (int) (i - src.begin())); }
-    void tick() override { riff.setToggleState (p.engine.riffPlaying(), dontSendNotification); if (seen != p.irVersion) { seen = p.irVersion; const auto e = p.namError(); msg.setText (e.isNotEmpty() ? e : found.isEmpty() ? "No captures yet. Load a file, or put your .nam files in the capture folder." : "Click a capture to hear it straight away.", dontSendNotification); msg.setColour (Label::textColourId, e.isNotEmpty() ? col::ember : col::dim); mark(); } }
+    void mark() { const auto i = std::find (src.begin(), src.end(), p.namPath (unit)); list.show (i == src.end() ? -1 : (int) (i - src.begin())); }
+    void tick() override { riff.setToggleState (p.engine.riffPlaying(), dontSendNotification); if (seen != p.irVersion) { seen = p.irVersion; const auto e = p.namError (unit); msg.setText (e.isNotEmpty() ? e : found.isEmpty() ? "No captures yet. Load a file, or put your .nam files in the capture folder." : "Click a capture to hear it straight away.", dontSendNotification); msg.setColour (Label::textColourId, e.isNotEmpty() ? col::ember : col::dim); mark(); } }
     void resized() override { auto r = content(); auto f = r.removeFromBottom (34); r.removeFromBottom (12); file.setBounds (f.removeFromLeft (130)); f.removeFromLeft (8); folder.setBounds (f.removeFromLeft (160)); f.removeFromLeft (16); msg.setBounds (f); auto s = r.removeFromRight (230); r.removeFromRight (16); riff.setBounds (s.removeFromTop (34)); s.removeFromTop (14); mode->setBounds (s.removeFromTop (58)); search.setBounds (r.removeFromTop (34)); r.removeFromTop (8); list.setBounds (r); }
 };
 struct TunerPageC : Page
@@ -464,11 +471,11 @@ RigView::RigView (VXProcessor& pr, juce::AudioProcessorEditor& w) : proc (pr), w
 RigView::~RigView() { proc.engine.playRiff (false); }
 void RigView::select (const String& m) { if (m == "Amplifier") return; current = m; panel = std::make_unique<Panel> (*this, m); addAndMakeVisible (*panel); if (overlay) overlay->toFront (false); resized(); panel->tick(); for (auto* t : tiles) t->repaint(); }
 void RigView::step (int d) { proc.stepPreset (d); if (openPage == presetPage) open (presetPage); }
-void RigView::open (Page pg, VXProcessor::Slot s)
+void RigView::open (Page pg, VXProcessor::Slot s, int unit)
 {
     const auto tune = [this] (bool on) { auto* q = proc.apvts.getParameter ("tuner_on"); if ((q->getValue() > 0.5f) != on) { q->beginChangeGesture(); q->setValueNotifyingHost (on ? 1.0f : 0.0f); q->endChangeGesture(); } };
     overlay.reset(); openPage = pg; tune (pg == tunerPage); if (pg == none) { repaint(); return; }
-    std::unique_ptr<::Page> o; if (pg == presetPage) o = std::make_unique<PresetPageC> (proc, false); else if (pg == irPage) o = std::make_unique<IRPageC> (proc, s); else if (pg == namPage) o = std::make_unique<NamPageC> (proc); else if (pg == metroPage) o = std::make_unique<MetroPageC> (proc); else if (pg == midiPage) o = std::make_unique<MidiPageC> (proc); else if (pg == tunerPage) o = std::make_unique<TunerPageC> (proc); else o = std::make_unique<SettingsPageC> (proc, window, tooltipsChanged);
+    std::unique_ptr<::Page> o; if (pg == presetPage) o = std::make_unique<PresetPageC> (proc, false); else if (pg == irPage) o = std::make_unique<IRPageC> (proc, s); else if (pg == namPage) o = std::make_unique<NamPageC> (proc, unit); else if (pg == metroPage) o = std::make_unique<MetroPageC> (proc); else if (pg == midiPage) o = std::make_unique<MidiPageC> (proc); else if (pg == tunerPage) o = std::make_unique<TunerPageC> (proc); else o = std::make_unique<SettingsPageC> (proc, window, tooltipsChanged);
     const SafePointer<RigView> self (this); o->onClose = [self] { MessageManager::callAsync ([self] { if (self) self->close(); }); }; o->tick(); overlay = std::move (o); addAndMakeVisible (*overlay); resized();
 }
 void RigView::close() { open (none); }
@@ -513,7 +520,7 @@ void VXEditor::fileDragExit (const StringArray&) { rig->setDropHint (false); }
 void VXEditor::filesDropped (const StringArray& f, int, int)
 {
     rig->setDropHint (false); if (isAudio (f[0])) { const bool par = rig->selected() == "Parallel Amp"; proc.loadIR (par ? VXProcessor::parCab : VXProcessor::mainCab, f[0]); if (! par) rig->select ("Cabinet"); }
-    else if (File (f[0]).hasFileExtension ("nam")) { if (proc.loadNam (f[0]).isEmpty()) if (auto* q = proc.apvts.getParameter ("nam_on")) q->setValueNotifyingHost (1); rig->select ("NAM"); }
+    else if (File (f[0]).hasFileExtension ("nam")) { const auto at = rig->selected(); const int u = at == "Parallel Amp" ? 3 : at == "NAM 2" ? 1 : at == "NAM 3" ? 2 : 0; if (proc.loadNam (u, f[0]).isEmpty()) { proc.apvts.getParameter (VXProcessor::namSwitch (u))->setValueNotifyingHost (1); if (u == 3) proc.apvts.getParameter ("par_on")->setValueNotifyingHost (1); } if (u == 0) rig->select ("NAM"); }
     else if (proc.presets.importFile (File (f[0])).isEmpty()) rig->open (RigView::presetPage);
 }
 AudioProcessorEditor* VXProcessor::createEditor() { return new VXEditor (*this); }

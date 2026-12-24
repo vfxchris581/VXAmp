@@ -49,6 +49,18 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(nam_in,    "NAM", "Input", -24, 24, 0, 0, "dB", "Level into the capture: more means more gain.") \
  F(nam_out,   "NAM", "Output", -24, 24, 0, 0, "dB", "Level after the capture.") \
  F(nam_blend, "NAM", "Blend", 0, 100, 100, 50, "%", "Capture against the signal it replaces. In Amp mode that is the VX amp, so you can mix both.") \
+ T(nam2_on,    "NAM 2", "NAM 2", 0, "Slot 2 for a Neural Amp Modeler capture (A1 or A2). Pedals run in order; amps can be blended with Blend.") \
+ C(nam2_mode,  "NAM 2", "Use As", 1, "Pedal|Amp|Full rig", "Pedal feeds the VX amp. Amp takes its place and uses the cabinet. Full rig is for captures that already contain a cabinet.") \
+ T(nam2_match, "NAM 2", "Match Level", 1, "Feeds the capture the level it was made with and evens out its loudness.") \
+ F(nam2_in,    "NAM 2", "Input", -24, 24, 0, 0, "dB", "Level into the capture: more means more gain.") \
+ F(nam2_out,   "NAM 2", "Output", -24, 24, 0, 0, "dB", "Level after the capture.") \
+ F(nam2_blend, "NAM 2", "Blend", 0, 100, 100, 50, "%", "Capture against the signal it replaces. In Amp mode that is the VX amp, so you can mix both.") \
+ T(nam3_on,    "NAM 3", "NAM 3", 0, "Slot 3 for a Neural Amp Modeler capture (A1 or A2). Pedals run in order; amps can be blended with Blend.") \
+ C(nam3_mode,  "NAM 3", "Use As", 1, "Pedal|Amp|Full rig", "Pedal feeds the VX amp. Amp takes its place and uses the cabinet. Full rig is for captures that already contain a cabinet.") \
+ T(nam3_match, "NAM 3", "Match Level", 1, "Feeds the capture the level it was made with and evens out its loudness.") \
+ F(nam3_in,    "NAM 3", "Input", -24, 24, 0, 0, "dB", "Level into the capture: more means more gain.") \
+ F(nam3_out,   "NAM 3", "Output", -24, 24, 0, 0, "dB", "Level after the capture.") \
+ F(nam3_blend, "NAM 3", "Blend", 0, 100, 100, 50, "%", "Capture against the signal it replaces. In Amp mode that is the VX amp, so you can mix both.") \
  T(amp_on,    "Amplifier", "Amplifier", 1, "Five-stage high-gain amplifier.") \
  F(amp_drive, "Amplifier", "Drive", 0, 10, 5.5, 5, "", "Preamp gain between the first and second stage.") \
  F(amp_low,   "Amplifier", "Low", 0, 10, 5, 5, "", "Bass control of the tone stack.") \
@@ -71,6 +83,10 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(par_lc,    "Parallel Amp", "Low Cut", 20, 500, 90, 120, "Hz", "Low cut after the parallel cabinet.") \
  F(par_hc,    "Parallel Amp", "High Cut", 2000, 20000, 9000, 8000, "Hz", "High cut after the parallel cabinet.") \
  F(par_align, "Parallel Amp", "Align", -2, 2, 0, 0, "ms", "Time offset against the main amp. Auto Align sets it for you.") \
+ T(pnam_on,   "Parallel Amp", "NAM Capture", 0, "Uses a NAM capture (A1 or A2) as the parallel amp. Gain, Low, Mid and High belong to the built-in amp and rest meanwhile.") \
+ C(pnam_mode, "Parallel Amp", "NAM Is", 0, "Amp|Full rig", "Amp uses the parallel cabinet. Full rig is for captures that already contain one.") \
+ F(pnam_in,   "Parallel Amp", "NAM Input", -24, 24, 0, 0, "dB", "Level into the capture: more means more gain.") \
+ F(pnam_out,  "Parallel Amp", "NAM Output", -24, 24, 0, 0, "dB", "Level after the capture. Loudness is already matched.") \
  T(par_inv,   "Parallel Amp", "Invert", 0, "Flips the polarity of the parallel amp.") \
  T(cab_on,    "Cabinet", "Cabinet", 1, "Speaker cabinet or your own impulse response.") \
  F(cab_level, "Cabinet", "IR Level", -24, 12, 0, -6, "dB", "Level of the cabinet.") \
@@ -194,7 +210,7 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  C(met_sub,   "Metronome", "Clicks", 0, "1/4|1/8|Triplets|1/16", "Clicks between the beats.") \
  C(met_sound, "Metronome", "Sound", 0, "Click|Wood|Beep", "Sound of the click.") \
  T(met_accent,"Metronome", "Accent", 1, "Marks the first beat of the bar.") \
- F(met_vol,   "Metronome", "Volume", 0, 100, 50, 50, "%", "Level of the click.") \
+ F(met_vol,   "Metronome", "Volume", 0, 100, 70, 50, "%", "Level of the click.") \
  C(quality,   "Global", "Oversampling", 1, "4x|8x|16x", "Higher settings reduce aliasing and use more CPU.")
 
 enum Param {
