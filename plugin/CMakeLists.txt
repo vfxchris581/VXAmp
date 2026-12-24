@@ -17,7 +17,7 @@ juce_add_plugin(VXAmp
     HARDENED_RUNTIME_ENABLED TRUE HARDENED_RUNTIME_OPTIONS com.apple.security.device.audio-input
     COPY_PLUGIN_AFTER_BUILD FALSE)
 set(VX_SOURCES Look.cpp Processor.cpp Presets.cpp Editor.cpp)
-set(VX_LIBS vx_dsp VXAssets juce::juce_audio_utils juce::juce_audio_formats)
+set(VX_LIBS vx_nam VXAssets juce::juce_audio_utils juce::juce_audio_formats)
 set(VX_DEFS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_REPORT_APP_USAGE=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_sources(VXAmp PRIVATE ${VX_SOURCES})
 target_compile_definitions(VXAmp PUBLIC ${VX_DEFS})
@@ -26,6 +26,6 @@ target_link_libraries(VXAmp PRIVATE ${VX_LIBS} PUBLIC juce::juce_recommended_con
 juce_add_console_app(plugin_tests PRODUCT_NAME plugin_tests)
 target_sources(plugin_tests PRIVATE ${VX_SOURCES} ../tests/plugin_tests.cpp)
 target_include_directories(plugin_tests PRIVATE .)
-target_compile_definitions(plugin_tests PRIVATE ${VX_DEFS} JucePlugin_Name="VXAmp" JucePlugin_VersionString="${PROJECT_VERSION}" VX_TESTING=1)
+target_compile_definitions(plugin_tests PRIVATE ${VX_DEFS} JucePlugin_Name="VXAmp" JucePlugin_VersionString="${PROJECT_VERSION}" VX_TESTING=1 VX_NAM_EXAMPLES="${nam_SOURCE_DIR}/example_models")
 target_link_libraries(plugin_tests PRIVATE ${VX_LIBS} juce::juce_recommended_config_flags)
 add_test(NAME plugin COMMAND plugin_tests)

@@ -23,6 +23,7 @@ public:
     bool isFavorite (const juce::String& n) const { return favorites.contains (n); }
     void toggleFavorite (const juce::String&);
     juce::File presetFolder() const { return root.getChildFile ("Presets"); }
+    juce::File namFolder() const { return root.getChildFile ("NAM Captures"); }
     juce::File irFolder() const { return root.getChildFile ("Impulse Responses"); }
 private:
     static bool read (const juce::File&, Preset&);

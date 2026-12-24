@@ -30,7 +30,7 @@ public:
     explicit RigView (VXProcessor&, juce::AudioProcessorEditor&); ~RigView() override;
     void paint (juce::Graphics&) override; void resized() override;
     void select (const juce::String& module); juce::String selected() const { return current; }
-    enum Page { none, presetPage, irPage, tunerPage, settingsPage };
+    enum Page { none, presetPage, irPage, namPage, tunerPage, settingsPage };
     void open (Page, VXProcessor::Slot slot = VXProcessor::mainCab); void close(); Page page() const { return openPage; }
     void tick(); void setDropHint (bool b) { dropHint = b; repaint(); }
     VXProcessor& proc; juce::AudioProcessorEditor& window;

@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine.h"
+#include "NamFile.h"
 #include "Presets.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -35,6 +36,10 @@ public:
     vx::Impulse irCopy (Slot s) const { const juce::ScopedLock l (irLock); return irs[s].ready; }
     juce::String irError (Slot s) const { const juce::ScopedLock l (irLock); return irs[s].error; }
     std::atomic<int> irVersion { 0 };
+    /** Loads a .nam file. Returns an error text, empty when it worked; the previous capture stays on an error. */
+    juce::String loadNam (const juce::String& path);
+    juce::String namPath() const { const juce::ScopedLock l (irLock); return namSource; } juce::String namError() const { const juce::ScopedLock l (irLock); return namErr; }
+    vx::NamFile::Info namInfo() const { const juce::ScopedLock l (irLock); return nam.info; } bool hasNam() const { const juce::ScopedLock l (irLock); return nam.isLoaded(); }
 
     /** Sound settings only, as stored in presets. */
     juce::ValueTree getSound() const; void setSound (const juce::ValueTree&);
@@ -44,9 +49,9 @@ public:
 
     vx::Engine engine; juce::AudioProcessorValueTreeState apvts; PresetLibrary presets;
 private:
-    void timerCallback() override; void rebuildIR (Slot); void reprepare(); void updateLatency();
+    void timerCallback() override; void rebuildIR (Slot); void reprepare(); void updateLatency(); void updateTempo();
     std::array<std::atomic<float>*, vx::kNumParams> raw {}; juce::CriticalSection irLock; mutable juce::CriticalSection prepareLock;
-    struct IR { juce::String source, error; vx::Impulse original, ready; }; std::array<IR, 2> irs;
+    struct IR { juce::String source, error; vx::Impulse original, ready; }; std::array<IR, 2> irs; vx::NamFile nam; juce::String namSource, namErr; void rebuildNam();
     std::array<juce::ValueTree, 2> slots; int ab = 0; juce::ValueTree clean; std::vector<float> scratch;
     double rate = 0; int preparedQuality = -1;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VXProcessor)

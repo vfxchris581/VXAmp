@@ -2,11 +2,11 @@
 
 A modern high-gain guitar amplifier for low-tuned metal. Standalone app, VST3 and Audio Unit for macOS and Windows.
 
-VXAmp is an independent project with its own code, circuits, presets and cabinets. It is not affiliated with Odeholm Audio or any other manufacturer, and it contains no captured gear or third-party impulse responses.
+VXAmp is an independent project with its own code, circuits, presets and cabinets. It is not affiliated with Odeholm Audio or any other manufacturer, and it comes with no captured gear or third-party impulse responses.
 
 ## Signal chain
 
-Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → Amplifier → Thicken → Parallel Amp → Cabinet → Lo-Fi → Output
+Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → NAM → Amplifier → Thicken → Parallel Amp → Cabinet → EQ → Lo-Fi → Flutter → Chorus → Delay → Reverb → Output
 
 | Module | How it works |
 |---|---|
@@ -16,32 +16,40 @@ Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → A
 | Chug | Onset and palm-mute detection drive low-end compression and pick emphasis. |
 | Low Dirt | Band-limited distortion mixed with the clean path at 4x oversampling. |
 | Pitch | Time-domain polyphonic shifter. Splices are placed by correlation and re-synchronised on pick attacks. |
+| NAM | Plays one Neural Amp Modeler capture (A1 or A2) with the official engine, as a pedal, as the amp, or as a full rig. Matches levels and converts sample rates. |
 | Amplifier | Five triode stages solved from tube equations and component values, with grid conduction, cathode dynamics and a cold clipper; follower, passive tone stack; push-pull power stage with supply sag, feedback and speaker load. |
 | Thicken | Sub-octave divider and compressed, saturated lows. |
 | Parallel Amp | Independent three-stage amplifier with its own cabinet, filters, offset, polarity and automatic alignment. |
 | Cabinet | Zero-latency partitioned convolution; mono and stereo WAV, AIFF and FLAC; any sample rate. |
+| EQ | 16 bands from 30 Hz to 16 kHz, +/-12 dB; bit-exact when flat. |
 | Lo-Fi | Radio and telephone bands with distortion. |
+| Flutter | Pitch flutter up to a semitone, slow wow, random movement and volume flutter. |
+| Chorus | Two voices per side; the low end stays dry and centred. |
+| Delay | Six modes (digital, tape, analog, mod, reverse, dual), tempo sync, ping-pong, ducking, diffusion. |
+| Reverb | 16-line feedback delay network with six spaces and separate low and high decay. |
+
+Delay, reverb, graphic EQ, delay lines, filters and resampler (`dsp/fx`) come from the author's Nam KNoB project.
 
 The ten factory cabinets are calculated from a speaker and room model (`dsp/FactoryCabs.h`).
 
 ## Performance
 
-Total delay is 11 samples at 48 kHz. Pitch adds 3 ms when shifting down and 14 ms when shifting up; the host is told about all of it. When shifting up, the true delay moves a few milliseconds around that figure. The audio callback doesn't allocate, lock or touch the disk. Live playing uses 8x oversampling by default; bounces use 16x.
+Total delay is 11 samples at 48 kHz. Pitch adds 3 ms when shifting down and 14 ms when shifting up, Flutter adds 5.5 ms, and a NAM capture adds a few milliseconds only when the session doesn't run at the capture's sample rate; the host is told about all of it. When shifting up, the true delay moves a few milliseconds around that figure. The audio callback doesn't allocate, lock or touch the disk. Live playing uses 8x oversampling by default; bounces use 16x.
 
 ## Building
 
-CMake 3.22+ and a C++17 compiler. JUCE 8.0.12 is downloaded automatically.
+CMake 3.22+ and a C++20 compiler. JUCE 8.0.12 and NeuralAmpModelerCore 0.6.2 are downloaded automatically.
 
     cmake -B build -DCMAKE_BUILD_TYPE=Release
     cmake --build build --config Release
     ctest --test-dir build -C Release --output-on-failure
 
-`dsp/` is the engine and has no dependencies. `plugin/` is the JUCE plugin and interface. `tests/engine_tests.cpp` measures every module and checks that every parameter changes the audio; `tests/plugin_tests.cpp` covers presets, impulse responses, session state and the interface.
+`dsp/` is the engine; only `NamFile.cpp` has dependencies. `plugin/` is the JUCE plugin and interface. `tests/engine_tests.cpp` measures every module and checks that every parameter changes the audio; `tests/plugin_tests.cpp` covers presets, impulse responses, session state and the interface.
 
 ## Compatibility
 
-Intel builds need macOS 10.13 or newer and Apple Silicon builds macOS 11 or newer, so every Mac from 2015 on is covered. Windows 10 and 11, 64-bit. GitHub Actions builds and validates on Intel and Apple Silicon Macs and on Windows Server 2022 and 2025, the server editions of Windows 10 and 11's generation.
+Intel builds need macOS 10.15 or newer and Apple Silicon builds macOS 11 or newer, so every Mac from 2015 on is covered. Windows 10 and 11, 64-bit. GitHub Actions builds and validates on Intel and Apple Silicon Macs and on Windows Server 2022 and 2025, the server editions of Windows 10 and 11's generation.
 
 ## Licences
 
-JUCE is used under its AGPLv3 / commercial dual licence: distributing VXAmp as closed source requires a JUCE licence. The Barlow typeface is under the SIL Open Font License (`plugin/fonts/OFL.txt`).
+JUCE is used under its AGPLv3 / commercial dual licence: distributing VXAmp as closed source requires a JUCE licence. NeuralAmpModelerCore and nlohmann/json are under the MIT licence, Eigen under MPL 2.0. The Barlow typeface is under the SIL Open Font License (`plugin/fonts/OFL.txt`).

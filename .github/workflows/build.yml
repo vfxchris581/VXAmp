@@ -40,7 +40,7 @@ jobs:
             b="build/plugin/VXAmp_artefacts/Release/$f/Contents/MacOS/VXAmp"; lipo -info "$b"
             for a in $(echo "${{ matrix.archs }}" | tr ';' ' '); do
               lipo "$b" -verify_arch $a; v=$(vtool -arch $a -show-build "$b" | awk '/minos|version/{print $2; exit}'); echo "$f $a: macOS $v"
-              if [ $a = x86_64 ]; then test "$v" = 10.13; fi
+              if [ $a = x86_64 ]; then test "$v" = 10.15; fi
             done
           done
       - run: installer/make_dmg.sh build/plugin/VXAmp_artefacts/Release "$(cat VERSION)" ${{ matrix.label }}

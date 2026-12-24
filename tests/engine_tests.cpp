@@ -1,5 +1,6 @@
 // Engine tests. Every module is measured; every parameter must change the audio.
 #include "Engine.h"
+#include "NamFile.h"
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -22,11 +23,13 @@ static double rms (const Buf& b, size_t a = 0, size_t e = 0) { if (! e) e = b.si
 static std::vector<double> spectrum (const std::function<double (double)>& f, double amp, int bin, int N)
 { std::vector<std::complex<double>> s ((size_t) N); for (int i = 0; i < 2 * N; ++i) { const double y = f (amp * std::sin (2 * kPi * bin * i / N)); if (i >= N) s[(size_t) (i - N)] = y * (0.5 - 0.5 * std::cos (2 * kPi * i / N)); } FFT<double> F (N); F.run (s.data(), false); std::vector<double> m; for (int i = 0; i < N / 2; ++i) m.push_back (std::abs (s[(size_t) i])); return m; }
 
+static std::unique_ptr<Capture> capture (const char*, double rate);
 static std::unique_ptr<Engine> make (const std::function<void (Engine&)>& setup = {}, bool cabs = true)
 {
     auto e = std::make_unique<Engine>(); if (setup) setup (*e); e->prepare (fs);
     if (cabs) { static const Impulse a = conditionImpulse (makeFactoryCab (factoryCabs()[8]), fs), b = conditionImpulse (makeFactoryCab (factoryCabs()[4]), fs);
         e->mainCab.give (std::make_unique<Convolver> (a)); e->parCab.give (std::make_unique<Convolver> (b)); }
+    if (e->get (nam_on) > 0.5f) if (auto c = capture ("lstm.nam", fs)) e->namSlot.give (std::move (c));
     return e;
 }
 static Buf run (Engine& e, const Buf& x, int block = 64, Buf* right = nullptr)
@@ -131,13 +134,41 @@ static void cabinet()
     check (err < 1e-4, "IR sample-rate conversion 44.1 -> 96 kHz", gainToDb (err), "dB error");
     bool ok = true; for (auto& f : factoryCabs()) { const auto h = conditionImpulse (makeFactoryCab (f), 44100); for (auto v : h.l) ok &= std::isfinite (v) && std::abs (v) < 4; ok &= f.stereo == h.stereo(); } check (ok, "All factory cabinets are valid", (double) factoryCabs().size(), "cabs");
 }
-static void everythingOn (Engine& e) { for (Param p : { di_on, ld_on, pitch_on, thk_on, par_on, lofi_on }) e.set (p, 1); e.set (pitch_tune, -2); e.set (pitch_wham, 30); e.set (pitch_mix, 70); e.set (lofi_blend, 50); }
+static double toneLevel (const Buf& b, double hz, size_t a, size_t e) { std::complex<double> s = 0; for (size_t i = a; i < e; ++i) s += (double) b[i] * (0.5 - 0.5 * std::cos (2 * kPi * (double) (i - a) / (double) (e - a))) * std::polar (1.0, -2 * kPi * hz * (double) i / fs); return 4 * std::abs (s) / (double) (e - a); }
+static void effects()
+{
+    { vfxa::GraphicEq q; q.prepare (fs); double worst = 0; for (int b = 0; b < 16; ++b) for (double db : { 12.0, -12.0 }) { std::array<double, 16> g {}; g[(size_t) b] = db; q.setGains (g, true); const double hz = vfxa::GraphicEq::kFreqs[(size_t) b]; Buf l (24000), r; for (int i = 0; i < 24000; ++i) l[(size_t) i] = (float) (0.1 * std::sin (2 * kPi * hz * i / fs)); r = l; for (int i = 0; i < 24000; i += 16) q.process (&l[(size_t) i], &r[(size_t) i], 16); worst = std::max (worst, std::abs (gainToDb (toneLevel (l, hz, 12000, 24000) / 0.1) - db)); }
+      check (worst < 0.1, "EQ: all 16 bands hit their gain", worst, "dB off"); std::array<double, 16> z {}; q.setGains (z, true); Buf l (4800, 0.1f), r (4800, 0.1f); q.process (l.data(), r.data(), 4800); Buf a (512), b; for (int i = 0; i < 512; ++i) a[(size_t) i] = (float) std::sin (i * 0.3); b = a; r = a; q.process (b.data(), r.data(), 512); check (a == b, "EQ: bit-exact when flat"); }
+    { Flutter f; f.prepare (fs); const auto swing = [&] (double depth, double rate) { f.reset(); double last = 0, lo = 1e9, hi = 0; int at = -1; double prev = 0; for (int i = 0; i < 96000; ++i) { double a = std::sin (2 * kPi * 1000 * i / fs), b = a; f.process (a, b, { depth, rate, 0, 0, 0, 1 }); if (prev < 0 && a >= 0) { const double t = i - a / (a - prev); if (at++ > 100) { const double hz = fs / (t - last); lo = std::min (lo, hz); hi = std::max (hi, hz); } last = t; } prev = a; } return 1200 * std::log2 (hi / lo) / 2; };
+      const double c = swing (1, 6.3); check (std::abs (c - 100) < 8, "Flutter: full depth swings one semitone each way", c, "cents"); check (swing (0, 6.3) < 0.5, "Flutter: no warble at zero depth"); }
+    { Chorus c; c.prepare (fs); Buf l, r; for (int i = 0; i < 96000; ++i) { double a = 0.1 * std::sin (2 * kPi * 50 * i / fs) + 0.1 * std::sin (2 * kPi * 1000 * i / fs), b = a; c.process (a, b, { 0.8, 0.8, 1, 1 }); l.push_back ((float) a); r.push_back ((float) b); } Buf d; for (size_t i = 0; i < l.size(); ++i) d.push_back (l[i] - r[i]); check (rms (d, 48000) > 0.3 * rms (l, 48000), "Chorus: wide", rms (d, 48000) / rms (l, 48000)); const double low = toneLevel (d, 50, 48000, 96000); check (low < 0.02, "Chorus: low end stays centred", gainToDb (low / 0.1), "dB"); }
+    for (int m = 0; m < 6; ++m)
+    { vfxa::StudioDelay d; d.prepare (fs); vfxa::StudioDelay::Params p; p.on = true; p.mode = m; p.timeMs = 250; p.mix = 1; p.feedback = 0.5; p.modDepth = 0; Buf l (96000), r; for (int i = 0; i < 200; ++i) l[(size_t) i] = (float) (0.5 * std::sin (2 * kPi * 800 * i / fs)); r = l; for (size_t i = 0; i < l.size(); i += 16) d.process (&l[i], &r[i], 16, p); 
+      if (m == 4) { check (rms (l, 6000, 40000) > 1e-4, "Delay: Reverse repeats"); continue; } int at = 1000; for (int i = 1000; i < 20000; ++i) if (std::abs (l[(size_t) i]) > std::abs (l[(size_t) at])) at = i; check (std::abs (at / 48.0 - 252) < 5, std::string ("Delay: ") + vfxa::StudioDelay::modeName (m) + " repeat arrives on time", at / 48.0, "ms"); }
+    check (std::abs (Engine::syncedMs (5, 120) - 375) < 1e-9 && std::abs (Engine::syncedMs (3, 100) - 600) < 1e-9, "Delay: tempo sync"); 
+    for (int prog = 0; prog < 6; ++prog)
+    { vfxa::StudioReverb v; v.prepare (fs); vfxa::StudioReverb::Params p; p.on = true; p.program = prog; p.decayS = 2; p.mix = 1; p.lowRT = p.highRT = 1; p.preDelayMs = 0; p.lowCutHz = 20; p.highCutHz = 20000; Buf l (144000), r; unsigned s = 3; for (int i = 0; i < 2400; ++i) { s = s * 1664525u + 1013904223u; l[(size_t) i] = (float) (0.3 * (s / 4294967296.0 - 0.5)); } r = l; for (size_t i = 0; i < l.size(); i += 16) v.process (&l[i], &r[i], 16, p); const double t = 60 * (1.5) / (gainToDb (rms (l, 14400, 24000)) - gainToDb (rms (l, 86400, 96000))); check (std::abs (t - 2) < 0.35, std::string ("Reverb: ") + vfxa::StudioReverb::programName (prog) + " decays in the time shown (2 s)", t, "s"); }
+}
+static std::unique_ptr<Capture> capture (const char* n, double rate = fs) { NamFile f; const auto e = f.load (std::filesystem::path (VX_NAM_EXAMPLES) / n); if (! e.empty()) std::printf ("%s\n", e.c_str()); return f.make (rate); }
+static void namLoader()
+{
+    for (auto* n : { "A2.nam", "wavenet_a1_standard.nam", "slimmable_container.nam", "slimmable_wavenet.nam", "wavenet_a2_feature_test.nam", "wavenet_condition_dsp.nam", "wavenet.nam", "lstm.nam" }) { NamFile f; const auto e = f.load (std::filesystem::path (VX_NAM_EXAMPLES) / n); check (e.empty() && f.make (fs) != nullptr, std::string ("NAM: loads ") + n + " (" + f.info.architecture + " " + f.info.version + ")"); }
+    { NamFile f; check (! f.load ("/nowhere/x.nam").empty() && ! f.isLoaded(), "NAM: missing file gives a message"); const auto bad = std::filesystem::temp_directory_path() / "vx_bad.nam"; if (auto* o = std::fopen (bad.string().c_str(), "wb")) { std::fputs ("{\"architecture\":\"WaveNet\",\"weights\":[1]}", o); std::fclose (o); } check (! f.load (bad).empty(), "NAM: damaged file gives a message"); std::filesystem::remove (bad); }
+    { // the same capture must sound the same at every session rate, at the reported delay
+        const auto level = [] (double rate, double hz, double& delay) { auto c = capture ("A2.nam", rate); const int n = (int) rate; Buf x ((size_t) n), y ((size_t) n); for (int i = 0; i < n; ++i) x[(size_t) i] = (float) (0.05 * std::sin (2 * kPi * hz * i / rate)); for (int i = 0; i + 16 <= n; i += 16) c->process (&x[(size_t) i], &y[(size_t) i], 16); std::complex<double> s = 0; int m = 0; for (int i = n / 2; i < n - 16; ++i, ++m) s += (double) y[(size_t) i] * std::polar (1.0, -2 * kPi * hz * (i - c->latency) / rate); delay = -std::arg (s) / (2 * kPi * hz); return 2 * std::abs (s) / m; };
+        for (double rate : { 44100.0, 96000.0 }) { double d0, d1; const double a = level (48000, 500, d0), b = level (rate, 500, d1); check (std::abs (gainToDb (b / a)) < 0.1 && std::abs (d1 - d0) < 1.5e-5, "NAM: identical at " + std::to_string ((int) rate) + " Hz", gainToDb (b / a), "dB apart"); }
+    }
+    const auto riff = TestRiff::render (fs); const auto rig = [&] (int mode, bool on) { auto e = make ([&] (Engine& q) { q.set (nam_on, on); q.set (nam_mode, (float) mode); }); e->namSlot.give (capture ("A2.nam")); run (*e, riff); return run (*e, riff); };
+    const auto vx = rig (1, false), amp = rig (1, true), ped = rig (0, true), full = rig (2, true);
+    for (auto [b, n] : { std::pair { &amp, "amp" }, std::pair { &ped, "pedal" }, std::pair { &full, "full rig" } }) check (std::abs (gainToDb (rms (*b) / rms (vx))) < 4, std::string ("NAM: level matched as ") + n, gainToDb (rms (*b) / rms (vx)), "dB vs VX amp");
+}
+static void everythingOn (Engine& e) { for (Param p : { di_on, ld_on, pitch_on, thk_on, par_on, lofi_on, eq_on, flt_on, cho_on, dly_on, rvb_on, dly_sync, nam_on }) e.set (p, 1); e.set (nam_blend, 60); e.set (eq_b05, 5); e.set (dly_mode, 1); e.set (dly_mix, 60); e.set (rvb_mix, 60); e.set (flt_vol, 20); e.set (flt_blend, 70); e.set (dly_fb, 60); e.set (pitch_tune, -2); e.set (pitch_wham, 30); e.set (pitch_mix, 70); e.set (lofi_blend, 50); }
 static void engine()
 {
     auto riff = TestRiff::render (fs); unsigned r = 9; for (auto& v : riff) { r = r * 1664525u + 1013904223u; v += (float) ((r / 4294967296.0 - 0.5) * 0.0006); }
     { auto a = make (everythingOn), b = make (everythingOn); const auto x = run (*a, riff, 512), y = run (*b, riff, 37); double d = 0; for (size_t i = 0; i < x.size(); ++i) d = std::max (d, (double) std::abs (x[i] - y[i])); check (d == 0, "Same output for every host buffer size", d); }
     { auto a = make (everythingOn); run (*a, Buf (riff.begin(), riff.begin() + 4800)); std::vector<std::unique_ptr<Convolver>> c; Buf l (512), q (512); gAllocs = 0;
-      for (size_t i = 0; i + 512 < 96000; i += 512) { if (i == 20480) { a->mainCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[1]), fs))); a->startAlign(); a->match.startAnalysis(); a->playRiff (true); } if (i == 40960) for (Param p : { ld_on, gate_on, amp_on, cab_on, par_on, pitch_on, thk_on, lofi_on, di_on, chug_on }) a->set (p, 0); if (i == 61440) for (int p = 0; p < kNumParams; ++p) if (p != quality) a->set (p, kParams[p].max); gWatch = true; a->process (&riff[i], nullptr, l.data(), q.data(), 512); gWatch = false; }
+      for (size_t i = 0; i + 512 < 96000; i += 512) { if (i == 20480) { a->mainCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[1]), fs))); a->namSlot.give (capture ("A2.nam")); a->startAlign(); a->match.startAnalysis(); a->playRiff (true); } if (i == 40960) for (Param p : { ld_on, gate_on, amp_on, cab_on, par_on, pitch_on, thk_on, lofi_on, di_on, chug_on, eq_on, flt_on, cho_on, dly_on, rvb_on, nam_on }) a->set (p, 0); if (i == 61440) for (int p = 0; p < kNumParams; ++p) if (p != quality) a->set (p, kParams[p].max); gWatch = true; a->process (&riff[i], nullptr, l.data(), q.data(), 512); gWatch = false; }
       check (gAllocs == 0, "No memory allocation in the audio callback", gAllocs); }
     { // latency: the chain with all processing off, against the reported value
         for (int pit : { 0, 1 }) { auto a = make ([&] (Engine& e) { for (Param p : { gate_on, chug_on, amp_on, cab_on, ai_on, ai_protect, out_limit }) e.set (p, 0); e.set (pitch_on, (float) pit); e.set (pitch_mix, 0); }); Buf x (4800); x[1000] = 0.5f; const auto y = run (*a, x); int at = 0; for (int i = 0; i < 4800; ++i) if (std::abs (y[(size_t) i]) > std::abs (y[(size_t) at])) at = i; check (at - 1000 == a->latency(), pit ? "Reported latency is exact (pitch on)" : "Reported latency is exact", at - 1000, "samples"); }
@@ -146,7 +177,7 @@ static void engine()
     { auto a = make(); run (*a, riff); const auto y = run (*a, Buf (48000, 0.0f)); check (gainToDb (rms (y, 24000)) < -100, "Silent when you stop playing", gainToDb (rms (y, 24000)), "dB"); }
     { // switching: no step larger than the signal itself makes
         double worst = 0; std::string which; Buf tone; for (int i = 0; i < 48000; ++i) tone.push_back ((float) (0.2 * std::sin (2 * kPi * 110 * i / fs)));
-        for (Param p : { di_on, gate_on, chug_on, ld_on, pitch_on, amp_on, thk_on, par_on, cab_on, lofi_on, cleanse, par_inv, tuner_on })
+        for (Param p : { di_on, gate_on, chug_on, ld_on, pitch_on, amp_on, thk_on, par_on, cab_on, lofi_on, cleanse, par_inv, tuner_on, eq_on, flt_on, cho_on, dly_on, rvb_on })
         { auto a = make(); a->set (cab_hc, 2500); const auto pre = run (*a, tone); a->set (p, a->get (p) > 0.5f ? 0.0f : 1.0f); const auto post = run (*a, tone); const auto rough = [] (const Buf& b, size_t s, size_t e) { double m = 0; for (size_t i = s + 3; i < e; ++i) m = std::max (m, (double) std::abs (b[i] - 3 * b[i - 1] + 3 * b[i - 2] - b[i - 3])); return m; };
           const double jump = rough (post, 0, 2400) / std::max ({ rough (pre, 40000, 48000), rough (post, 30000, 48000), 1e-3 }); if (jump > worst) { worst = jump; which = kParams[p].id; } }
         check (worst < 2.0, "Switching modules is click-free (worst: " + which + ")", worst, "x normal");
@@ -167,7 +198,7 @@ static void engine()
         const auto& i = kParams[p]; float lo = i.min, hi = i.max; if (i.kind == Kind::Choice) { int k = 1; for (const char* c = i.choices; *c; ++c) k += *c == '|'; lo = 0; hi = (float) (k - 1); }
         const auto render = [&] (float v)
         {
-            auto e = make ([&] (Engine& q) { everythingOn (q); q.set (tuner_on, p == tuner_mute); q.set (tuner_mute, 1); if (p == ai_protect) q.set (in_gain, 24), q.set (ai_on, 0); if (p == cleanse) q.set (lofi_on, 0); if (p == out_limit) q.set (out_gain, 12);
+            auto e = make ([&] (Engine& q) { everythingOn (q); q.set (tuner_on, p == tuner_mute); q.set (tuner_mute, 1); if (p == ai_protect) q.set (in_gain, 24), q.set (ai_on, 0); if (p == cleanse) q.set (lofi_on, 0); if (p == nam_on) q.set (nam_blend, 100); if (p == dly_time) q.set (dly_sync, 0); if (p == dly_mdep || p == dly_mrate) q.set (dly_mode, 3), q.set (dly_mdep, 60); if (p == out_limit) q.set (out_gain, 12);
                 q.set (gate_thr, -35); q.set ((int) p, v); });
             std::array<float, 16> m; for (int b = 0; b < 16; ++b) m[(size_t) b] = (float) (DIMatch::reference (1, b) + (b % 4) * 2 - b * 0.5); e->match.setMeasured (m.data(), true);
             Buf l (48000), q (48000), in (riff.begin(), riff.begin() + 48000), in2 (in); for (auto& s : in2) s *= -0.5f; e->process (in.data(), in2.data(), l.data(), q.data(), 48000); l.insert (l.end(), q.begin(), q.end()); return l;
@@ -183,6 +214,6 @@ int main()
     _mm_setcsr (_mm_getcsr() | 0x8040);
 #endif
     std::setvbuf (stdout, nullptr, _IONBF, 0);
-    foundation(); amplifier(); inputModules(); toneModules(); cabinet(); engine();
+    foundation(); amplifier(); inputModules(); toneModules(); cabinet(); effects(); namLoader(); engine();
     std::printf ("\n%d passed, %d failed\n", passed, failed); return failed != 0;
 }

@@ -1,7 +1,12 @@
 First public build of VXAmp.
 
+**In this version**
+- NAM loader for A1 and A2 captures: use one as a pedal, as the amp, or as a full rig
+- 16-band EQ, flutter, chorus, delay and reverb
+- 26 factory presets
+
 **Downloads**
-- macOS: the *Universal* DMG runs on Intel and Apple Silicon Macs. The separate Intel and AppleSilicon DMGs are smaller.
+- macOS: the *Universal* DMG runs on Intel and Apple Silicon Macs with macOS 10.15 or newer. The separate Intel and AppleSilicon DMGs are smaller.
 - Windows 10/11, 64-bit: the Setup file.
 
 The installers aren't signed with paid developer certificates yet. macOS and Windows will warn you the first time; the DMG contains instructions, and on Windows choose *More info > Run anyway*.

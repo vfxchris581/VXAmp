@@ -1,4 +1,4 @@
-VXAmp for macOS
+VXAmp for macOS 10.15 or newer
 
 1. Open "Install VXAmp.pkg". It installs the VXAmp app, the VST3 and the Audio Unit.
 2. This build isn't signed with an Apple Developer ID yet, so macOS blocks it the first time.

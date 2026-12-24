@@ -43,6 +43,12 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(pitch_wham,"Pitch", "Whammy", 0, 100, 0, 50, "%", "Pedal position. Automate it or drag it.") \
  F(pitch_rng, "Pitch", "Whammy Range", -24, 24, 12, 0, "st", "Pitch at full pedal travel.") \
  F(pitch_mix, "Pitch", "Blend", 0, 100, 100, 50, "%", "Shifted signal against the original.") \
+ T(nam_on,    "NAM", "NAM", 0, "Plays a Neural Amp Modeler capture (A1 or A2) inside the chain.") \
+ C(nam_mode,  "NAM", "Use As", 1, "Pedal|Amp|Full rig", "Pedal feeds the VX amp. Amp takes its place and uses the cabinet. Full rig is for captures that already contain a cabinet.") \
+ T(nam_match, "NAM", "Match Level", 1, "Feeds the capture the level it was made with and evens out its loudness.") \
+ F(nam_in,    "NAM", "Input", -24, 24, 0, 0, "dB", "Level into the capture: more means more gain.") \
+ F(nam_out,   "NAM", "Output", -24, 24, 0, 0, "dB", "Level after the capture.") \
+ F(nam_blend, "NAM", "Blend", 0, 100, 100, 50, "%", "Capture against the signal it replaces. In Amp mode that is the VX amp, so you can mix both.") \
  T(amp_on,    "Amplifier", "Amplifier", 1, "Five-stage high-gain amplifier.") \
  F(amp_drive, "Amplifier", "Drive", 0, 10, 5.5, 5, "", "Preamp gain between the first and second stage.") \
  F(amp_low,   "Amplifier", "Low", 0, 10, 5, 5, "", "Bass control of the tone stack.") \
@@ -71,11 +77,71 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(cab_lc,    "Cabinet", "Low Cut", 20, 300, 60, 80, "Hz", "Removes rumble after the cabinet.") \
  F(cab_hc,    "Cabinet", "High Cut", 2500, 20000, 11000, 8000, "Hz", "Removes fizz after the cabinet.") \
  F(cab_width, "Cabinet", "Width", 0, 200, 100, 100, "%", "Stereo width. Only affects stereo impulse responses.") \
+ T(eq_on,     "EQ", "EQ", 0, "16-band graphic equaliser after the cabinet.") \
+ F(eq_b01,   "EQ", "30 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 30 Hz.") \
+ F(eq_b02,   "EQ", "45 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 45 Hz.") \
+ F(eq_b03,   "EQ", "70 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 70 Hz.") \
+ F(eq_b04,   "EQ", "105 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 105 Hz.") \
+ F(eq_b05,   "EQ", "160 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 160 Hz.") \
+ F(eq_b06,   "EQ", "240 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 240 Hz.") \
+ F(eq_b07,   "EQ", "370 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 370 Hz.") \
+ F(eq_b08,   "EQ", "560 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 560 Hz.") \
+ F(eq_b09,   "EQ", "850 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 850 Hz.") \
+ F(eq_b10,   "EQ", "1.3 kHz", -12, 12, 0, 0, "dB", "Boost or cut around 1.3 kHz.") \
+ F(eq_b11,   "EQ", "2 kHz", -12, 12, 0, 0, "dB", "Boost or cut around 2 kHz.") \
+ F(eq_b12,   "EQ", "3 kHz", -12, 12, 0, 0, "dB", "Boost or cut around 3 kHz.") \
+ F(eq_b13,   "EQ", "4.5 kHz", -12, 12, 0, 0, "dB", "Boost or cut around 4.5 kHz.") \
+ F(eq_b14,   "EQ", "7 kHz", -12, 12, 0, 0, "dB", "Boost or cut around 7 kHz.") \
+ F(eq_b15,   "EQ", "10.5 kHz", -12, 12, 0, 0, "dB", "Boost or cut around 10.5 kHz.") \
+ F(eq_b16,   "EQ", "16 kHz", -12, 12, 0, 0, "dB", "Boost or cut around 16 kHz.") \
+ F(eq_level, "EQ", "Level", -12, 12, 0, 0, "dB", "Level after the equaliser.") \
  T(lofi_on,   "Lo-Fi", "Lo-Fi", 0, "Radio and telephone effect.") \
  C(lofi_mode, "Lo-Fi", "Type", 0, "Radio|Telephone", "Shape of the filter.") \
  F(lofi_freq, "Lo-Fi", "Frequency", 300, 4000, 1100, 1100, "Hz", "Centre of the band that is left.") \
  F(lofi_dist, "Lo-Fi", "Distortion", 0, 100, 35, 50, "%", "Overloads the small speaker.") \
  F(lofi_blend,"Lo-Fi", "Blend", 0, 100, 100, 50, "%", "Effect against the full-range signal.") \
+ T(flt_on,    "Flutter", "Flutter", 0, "Warbling pitch, from worn tape to a shaken whammy bar.") \
+ F(flt_depth, "Flutter", "Flutter Depth", 0, 100, 35, 40, "%", "Size of the fast warble, up to one semitone.") \
+ F(flt_rate,  "Flutter", "Speed", 2, 20, 6.3, 7, "Hz", "Speed of the fast warble.") \
+ F(flt_wow,   "Flutter", "Wow", 0, 100, 30, 50, "%", "Slow pitch drift, like an uneven tape reel.") \
+ F(flt_rand,  "Flutter", "Random", 0, 100, 35, 50, "%", "Makes the movement irregular.") \
+ F(flt_vol,   "Flutter", "Volume Flutter", 0, 100, 0, 50, "%", "Lets the volume flutter along with the pitch.") \
+ F(flt_blend, "Flutter", "Blend", 0, 100, 100, 50, "%", "Flutter against the steady signal.") \
+ T(cho_on,    "Chorus", "Chorus", 0, "Stereo chorus with two voices per side.") \
+ F(cho_rate,  "Chorus", "Rate", 0.05, 6, 0.6, 0.8, "Hz", "Speed of the movement.") \
+ F(cho_depth, "Chorus", "Depth", 0, 100, 45, 50, "%", "Amount of detuning.") \
+ F(cho_low,   "Chorus", "Low Keep", 20, 600, 180, 180, "Hz", "Everything below stays dry, so the low end stays tight.") \
+ F(cho_tone,  "Chorus", "Tone", 1000, 16000, 8000, 5000, "Hz", "Brightness of the chorus voices.") \
+ F(cho_width, "Chorus", "Width", 0, 100, 100, 50, "%", "Spreads the voices left and right.") \
+ F(cho_blend, "Chorus", "Blend", 0, 100, 50, 50, "%", "Level of the chorus voices.") \
+ T(dly_on,    "Delay", "Delay", 0, "Studio delay with six characters. Repeats ring out when you switch it off.") \
+ C(dly_mode,  "Delay", "Mode", 0, "Digital|Tape|Analog|Mod|Reverse|Dual", "Character of the repeats.") \
+ T(dly_sync,  "Delay", "Tempo Sync", 0, "Takes the time from the host tempo and the note value.") \
+ C(dly_div,   "Delay", "Note", 5, "1/1|1/2|1/4.|1/4|1/4T|1/8.|1/8|1/8T|1/16", "Note length used with Tempo Sync.") \
+ T(dly_ping,  "Delay", "Ping-Pong", 0, "Repeats jump between left and right.") \
+ F(dly_time,  "Delay", "Time", 20, 2000, 400, 400, "ms", "Time between repeats, when Tempo Sync is off.") \
+ F(dly_fb,    "Delay", "Feedback", 0, 98, 35, 50, "%", "How many repeats you hear.") \
+ F(dly_mix,   "Delay", "Mix", 0, 100, 25, 30, "%", "Level of the repeats.") \
+ F(dly_duck,  "Delay", "Duck", 0, 100, 30, 50, "%", "Turns the repeats down while you play.") \
+ F(dly_lc,    "Delay", "Low Cut", 20, 1000, 150, 150, "Hz", "Removes lows from the repeats.") \
+ F(dly_hc,    "Delay", "High Cut", 800, 20000, 7000, 5000, "Hz", "Removes highs from the repeats.") \
+ F(dly_diff,  "Delay", "Diffusion", 0, 100, 0, 50, "%", "Smears the repeats towards a reverb.") \
+ F(dly_mdep,  "Delay", "Mod Depth", 0, 100, 15, 50, "%", "Pitch movement of the repeats.") \
+ F(dly_mrate, "Delay", "Mod Rate", 0.05, 10, 0.6, 1, "Hz", "Speed of that movement.") \
+ T(rvb_on,    "Reverb", "Reverb", 0, "Studio reverb with six spaces. The tail rings out when you switch it off.") \
+ C(rvb_prog,  "Reverb", "Space", 3, "Ambience|Room|Chamber|Hall|Plate|Cathedral", "Type of space.") \
+ F(rvb_decay, "Reverb", "Decay", 0.2, 15, 2, 2, "s", "Time the tail takes to fade away.") \
+ F(rvb_pre,   "Reverb", "Pre-Delay", 0, 200, 20, 40, "ms", "Gap before the reverb starts.") \
+ F(rvb_size,  "Reverb", "Size", 0, 100, 65, 50, "%", "Size of the space.") \
+ F(rvb_mix,   "Reverb", "Mix", 0, 100, 20, 30, "%", "Level of the reverb.") \
+ F(rvb_early, "Reverb", "Early", 0, 100, 50, 50, "%", "Level of the first reflections.") \
+ F(rvb_diff,  "Reverb", "Diffusion", 0, 100, 75, 50, "%", "Density of the tail.") \
+ F(rvb_mod,   "Reverb", "Movement", 0, 100, 35, 50, "%", "Gentle motion inside the tail.") \
+ F(rvb_lowrt, "Reverb", "Low Decay", 0.5, 2, 0.8, 1, "x", "Decay of the lows compared with the mids.") \
+ F(rvb_hirt,  "Reverb", "High Decay", 0.1, 1, 0.5, 0.45, "x", "Decay of the highs compared with the mids.") \
+ F(rvb_lc,    "Reverb", "Low Cut", 20, 1000, 180, 180, "Hz", "Removes lows from the reverb.") \
+ F(rvb_hc,    "Reverb", "High Cut", 1000, 20000, 7500, 5000, "Hz", "Removes highs from the reverb.") \
+ F(rvb_width, "Reverb", "Width", 0, 150, 100, 75, "%", "Stereo width of the reverb.") \
  T(cleanse,   "Global", "Cleanse", 0, "Switches Low Dirt and Thicken off together, and back again.") \
  F(out_gain,  "Output", "Output", -36, 12, 0, -9, "dB", "Final output level.") \
  T(out_limit, "Output", "Limiter", 1, "Keeps the output under 0 dBFS.") \

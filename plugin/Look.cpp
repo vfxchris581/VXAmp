@@ -26,8 +26,15 @@ void Look::drawRotarySlider (Graphics& g, int x, int y, int w, int h, float pos,
     Path p; const float pw = jmax (2.4f, d * 0.042f); p.addRoundedRectangle (-pw / 2, -k + 2, pw, k * 0.5f, pw / 2); g.setColour (on ? col::text : col::faint); g.fillPath (p, AffineTransform::rotation (a).translated (c));
     if (s.hasKeyboardFocus (false)) { g.setColour (col::text.withAlpha (0.5f)); g.drawEllipse (r.withSizeKeepingCentre (d + 4, d + 4), 1); }
 }
-void Look::drawLinearSlider (Graphics& g, int x, int y, int w, int h, float pos, float, float, Slider::SliderStyle, Slider&)
+void Look::drawLinearSlider (Graphics& g, int x, int y, int w, int h, float pos, float, float, Slider::SliderStyle st, Slider& s)
 {
+    if (st == Slider::LinearVertical)
+    {
+        const auto r = Rectangle<int> (x, y, w, h).toFloat(); const float cx = r.getCentreX(), zero = r.getY() + r.getHeight() * (float) (1 - s.valueToProportionOfLength (0));
+        g.setColour (col::bg); g.fillRoundedRectangle (r.withSizeKeepingCentre (6, r.getHeight()), 3); g.setColour (col::line); g.fillRect (cx - 13, zero - 0.5f, 26.0f, 1.0f);
+        g.setColour (col::ember); g.fillRect (Rectangle<float> (cx - 2, jmin (pos, zero), 4, std::abs (pos - zero)));
+        const auto cap = Rectangle<float> (26, 13).withCentre ({ cx, pos }); g.setGradientFill (ColourGradient (Colour (0xff4a4e56), 0, cap.getY(), Colour (0xff25282d), 0, cap.getBottom(), false)); g.fillRoundedRectangle (cap, 3); g.setColour (s.isMouseOverOrDragging() ? col::dim : col::faint); g.drawRoundedRectangle (cap.reduced (0.5f), 3, 1); g.setColour (col::text); g.fillRect (cap.withSizeKeepingCentre (18, 1.6f)); return;
+    }
     const auto r = Rectangle<int> (x, y, w, h).toFloat(); const auto t = r.withSizeKeepingCentre (r.getWidth(), 4); g.setColour (col::line); g.fillRoundedRectangle (t, 2); g.setColour (col::ember); g.fillRoundedRectangle (t.withRight (pos), 2); g.setColour (col::text); g.fillEllipse (Rectangle<float> (14, 14).withCentre ({ pos, r.getCentreY() }));
 }
 void Look::drawButtonBackground (Graphics& g, Button& b, const Colour& c, bool over, bool down)

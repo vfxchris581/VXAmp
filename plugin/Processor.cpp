@@ -7,13 +7,13 @@ static juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
     juce::AudioProcessorValueTreeState::ParameterLayout l;
     for (auto& p : kParams)
     {
-        const juce::ParameterID id (p.id, 1); const juce::String mod (p.module), nm (p.name), full = mod == nm || mod == "Global" ? nm : mod + " " + nm;
+        const juce::ParameterID id (p.id, 1);  const juce::String mod (p.module), nm (p.name), full = mod == nm || mod == "Global" ? nm : mod + " " + nm;
         if (p.kind == Kind::Toggle) l.add (std::make_unique<juce::AudioParameterBool> (id, full, p.def > 0.5f));
         else if (p.kind == Kind::Choice) l.add (std::make_unique<juce::AudioParameterChoice> (id, full, juce::StringArray::fromTokens (p.choices, "|", ""), (int) p.def));
         else
         {
             const bool step = juce::String (p.unit) == "st"; juce::NormalisableRange<float> r (p.min, p.max, step ? 1.0f : 0.0f); if (! step) r.setSkewForCentre (p.centre);
-            const juce::String u (p.unit); const int dec = step ? 0 : p.max - p.min > 500 ? 0 : p.max - p.min > 90 && u != "dB" ? 0 : u == "ms" && p.max <= 2 ? 2 : 1;
+            const juce::String u (p.unit); const int dec = step ? 0 : u == "x" ? 2 : u == "Hz" && p.max <= 20 ? (p.min < 1 ? 2 : 1) : p.max - p.min > 500 ? 0 : p.max - p.min > 90 && u != "dB" ? 0 : u == "ms" && p.max <= 2 ? 2 : 1;
             l.add (std::make_unique<juce::AudioParameterFloat> (id, full, r, p.def, juce::AudioParameterFloatAttributes().withLabel (u)
                 .withStringFromValueFunction ([dec] (float v, int) { return dec == 0 ? juce::String (juce::roundToInt (v)) : juce::String (v, dec); })
                 .withValueFromStringFunction ([] (const juce::String& s) { return s.getFloatValue(); })));
@@ -44,7 +44,7 @@ void VXProcessor::prepareToPlay (double sr, int block)
     const juce::ScopedLock l (prepareLock); rate = sr; scratch.assign ((size_t) std::max (block, 8192), 0.0f);
     for (int i = 0; i < kNumParams; ++i) engine.set (i, raw[(size_t) i]->load());
     engine.offline = isNonRealtime(); preparedQuality = (int) raw[quality]->load(); engine.prepare (sr);
-    rebuildIR (mainCab); rebuildIR (parCab); setLatencySamples (engine.latency());
+    rebuildIR (mainCab); rebuildIR (parCab); rebuildNam(); updateTempo(); setLatencySamples (engine.latency());
 }
 void VXProcessor::reprepare() { if (rate <= 0) return; suspendProcessing (true); { const juce::ScopedLock cb (getCallbackLock()); prepareToPlay (rate, getBlockSize()); } suspendProcessing (false); }
 
@@ -52,6 +52,7 @@ void VXProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&)
 {
     const juce::ScopedNoDenormals nd; const int n = b.getNumSamples(), ch = getTotalNumOutputChannels(); if (n == 0 || rate <= 0) return;
     for (int i = 0; i < kNumParams; ++i) engine.set (i, raw[(size_t) i]->load (std::memory_order_relaxed));
+    updateTempo();
     const float* inL = b.getReadPointer (0); const float* inR = getTotalNumInputChannels() > 1 ? b.getReadPointer (1) : nullptr;
     if (ch > 1) { engine.process (inL, inR, b.getWritePointer (0), b.getWritePointer (1), n); for (int c = 2; c < b.getNumChannels(); ++c) b.clear (c, 0, n); return; }
     for (int at = 0; at < n;) // mono output
@@ -61,18 +62,20 @@ void VXProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&)
         at += k;
     }
 }
+void VXProcessor::updateTempo()
+{ if (auto* h = getPlayHead()) if (const auto pos = h->getPosition()) if (const auto b = pos->getBpm(); b.hasValue() && *b > 10 && *b < 1000) engine.bpm = *b; }
 void VXProcessor::processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiBuffer&)
 { if (getTotalNumInputChannels() == 1 && getTotalNumOutputChannels() == 2) b.copyFrom (1, 0, b, 0, 0, b.getNumSamples()); }
 
 void VXProcessor::timerCallback()
 {
-    engine.mainCab.collect(); engine.parCab.collect();
+    engine.mainCab.collect(); engine.parCab.collect(); engine.namSlot.collect();
     if (rate > 0 && (int) raw[quality]->load() != preparedQuality) reprepare(); // offline rendering is picked up in prepareToPlay, never mid-bounce
     updateLatency();
 }
 void VXProcessor::updateLatency()
 {
-    for (int i : { (int) pitch_on, (int) pitch_tune, (int) pitch_oct, (int) par_on, (int) par_align }) engine.set (i, raw[(size_t) i]->load());
+    for (int i : { (int) pitch_on, (int) pitch_tune, (int) pitch_oct, (int) par_on, (int) par_align, (int) nam_on, (int) flt_on }) engine.set (i, raw[(size_t) i]->load());
     if (rate > 0 && engine.latency() != getLatencySamples()) setLatencySamples (engine.latency());
 }
 
@@ -110,25 +113,44 @@ void VXProcessor::rebuildIR (Slot s)
     const juce::ScopedLock l (irLock); if (irs[s].original.l.empty()) return;
     irs[s].ready = conditionImpulse (irs[s].original, rate > 0 ? rate : 48000.0); (s == mainCab ? engine.mainCab : engine.parCab).give (std::make_unique<Convolver> (irs[s].ready)); ++irVersion;
 }
+juce::String VXProcessor::loadNam (const juce::String& path)
+{
+    const juce::ScopedLock l (irLock); juce::String e; vx::NamFile f;
+    if (! juce::File::isAbsolutePath (path)) e = "That isn't a file.";
+    else
+    {
+       #if JUCE_WINDOWS
+        const std::filesystem::path p (path.toWideCharPointer());
+       #else
+        const std::filesystem::path p (path.toStdString());
+       #endif
+        e = juce::String::fromUTF8 (f.load (p).c_str());
+        if (e.isEmpty() && f.make (rate > 0 ? rate : 48000.0) == nullptr) e = juce::File (path).getFileName() + " can't be run.";
+    }
+    namErr = e; ++irVersion; if (e.isNotEmpty()) return e;
+    nam = std::move (f); namSource = path; rebuildNam(); return {};
+}
+void VXProcessor::rebuildNam() { const juce::ScopedLock l (irLock); if (auto c = nam.make (rate > 0 ? rate : 48000.0)) engine.namSlot.give (std::move (c)); }
 juce::String VXProcessor::irName (Slot s) const { const auto n = irSource (s); return n.startsWith ("factory:") ? n.substring (8) : juce::File::isAbsolutePath (n) ? juce::File (n).getFileNameWithoutExtension() : n; }
 
 juce::ValueTree VXProcessor::getSound() const
 {
     juce::ValueTree t ("Sound"); for (int p = 0; p < kNumParams; ++p) if (isPresetParam (p)) t.setProperty (kParams[p].id, raw[(size_t) p]->load(), nullptr);
-    t.setProperty ("cab", irSource (mainCab), nullptr); t.setProperty ("parcab", irSource (parCab), nullptr); return t;
+    t.setProperty ("cab", irSource (mainCab), nullptr); t.setProperty ("parcab", irSource (parCab), nullptr); t.setProperty ("nam", namPath(), nullptr); return t;
 }
 void VXProcessor::setSound (const juce::ValueTree& t)
 {
     for (int p = 0; p < kNumParams; ++p) if (isPresetParam (p) && t.hasProperty (kParams[p].id))
     { auto* q = apvts.getParameter (kParams[p].id); const float v = q->convertTo0to1 ((float) t[kParams[p].id]); if (std::abs (v - q->getValue()) > 1e-6f) q->setValueNotifyingHost (v); }
     for (auto [s, k] : { std::pair { mainCab, "cab" }, std::pair { parCab, "parcab" } }) if (t.hasProperty (k) && t[k].toString() != irSource (s)) loadIR (s, t[k].toString());
+    if (const auto n = t["nam"].toString(); n.isNotEmpty() && n != namPath()) loadNam (n); // presets without a capture leave the loaded one in place
 }
 void VXProcessor::loadPreset (const Preset& p) { const auto s = p.sound.createCopy(); const auto n = p.name; setSound (s); presetName = n; markClean(); }
 void VXProcessor::markClean() { clean = getSound(); }
 bool VXProcessor::isModified() const
 {
     const auto now = getSound(); if (! clean.isValid()) return false;
-    for (int i = 0; i < now.getNumProperties(); ++i) { const auto n = now.getPropertyName (i); if (now[n].isString() ? now[n] != clean[n] : std::abs ((double) now[n] - (double) clean[n]) > 1e-3) return true; }
+    for (int i = 0; i < now.getNumProperties(); ++i) { const auto n = now.getPropertyName (i); if (n.toString() == "nam" && ! ((double) now["nam_on"] > 0.5)) continue; if (now[n].isString() ? now[n] != clean[n] : std::abs ((double) now[n] - (double) clean[n]) > 1e-3) return true; }
     return false;
 }
 void VXProcessor::selectAB (int n) { if (n == ab) return; slots[(size_t) ab] = getSound(); ab = n; setSound (slots[(size_t) n]); }
@@ -137,7 +159,7 @@ void VXProcessor::copyAB() { slots[(size_t) (1 - ab)] = getSound(); }
 void VXProcessor::getStateInformation (juce::MemoryBlock& m)
 {
     juce::ValueTree t ("VXAmpState"); t.setProperty ("version", 1, nullptr); t.setProperty ("preset", presetName, nullptr); t.setProperty ("ab", ab, nullptr); t.setProperty ("autoGain", engine.autoGainDb(), nullptr);
-    t.setProperty ("cab", irSource (mainCab), nullptr); t.setProperty ("parcab", irSource (parCab), nullptr);
+    t.setProperty ("cab", irSource (mainCab), nullptr); t.setProperty ("parcab", irSource (parCab), nullptr); t.setProperty ("nam", namPath(), nullptr);
     if (engine.match.progress() >= 1) { juce::StringArray a; for (float v : engine.match.measured()) a.add (juce::String (v, 3)); t.setProperty ("diMatch", a.joinIntoString (" "), nullptr); }
     for (auto* k : { "scale", "tips" }) if (apvts.state.hasProperty (k)) t.setProperty (k, apvts.state[k], nullptr);
     juce::ValueTree p ("Values"); for (int i = 0; i < kNumParams; ++i) p.setProperty (kParams[i].id, raw[(size_t) i]->load(), nullptr); t.appendChild (p, nullptr);
@@ -150,6 +172,7 @@ void VXProcessor::setStateInformation (const void* d, int n)
     const auto x = getXmlFromBinary (d, n); if (x == nullptr) return; const auto t = juce::ValueTree::fromXml (*x); if (! t.hasType ("VXAmpState")) return;
     const auto v = t.getChildWithName ("Values"); for (int i = 0; i < kNumParams; ++i) if (v.hasProperty (kParams[i].id)) { auto* q = apvts.getParameter (kParams[i].id); q->setValueNotifyingHost (q->convertTo0to1 ((float) v[kParams[i].id])); }
     for (auto [s, k] : { std::pair { mainCab, "cab" }, std::pair { parCab, "parcab" } }) if (t.hasProperty (k)) loadIR (s, t[k].toString());
+    if (const auto n = t["nam"].toString(); n.isNotEmpty()) loadNam (n);
     for (auto* k : { "scale", "tips" }) if (t.hasProperty (k)) apvts.state.setProperty (k, k[0] == 's' ? juce::var ((double) t[k]) : juce::var ((bool) t[k]), nullptr);
     ab = juce::jlimit (0, 1, (int) t["ab"]); if (const auto o = t.getChildWithName ("Other").getChild (0); o.isValid()) slots[(size_t) (1 - ab)] = o.createCopy(); slots[(size_t) ab] = getSound();
     if (const auto c = t.getChildWithName ("Clean").getChild (0); c.isValid()) clean = c.createCopy(); presetName = t["preset"].toString(); engine.recallAutoGain ((float) (double) t["autoGain"]);
