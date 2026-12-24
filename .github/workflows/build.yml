@@ -27,13 +27,14 @@ jobs:
         include:
           - { label: Universal, runner: macos-15-intel, archs: 'x86_64;arm64' }
           - { label: Intel, runner: macos-15-intel, archs: x86_64 }
-          - { label: AppleSilicon, runner: macos-15, archs: arm64 }
+          - { label: AppleSilicon, runner: macos-15-intel, archs: arm64 }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - run: which ninja || brew install ninja
       - run: cmake -B build -G Ninja "-DCMAKE_OSX_ARCHITECTURES=${{ matrix.archs }}" && cmake --build build
-      - run: ctest --test-dir build --output-on-failure
+      - if: matrix.archs != 'arm64' # those run on Apple Silicon in the next job
+        run: ctest --test-dir build --output-on-failure
       - name: Check architectures and oldest macOS version
         run: |
           for f in Standalone/VXAmp.app VST3/VXAmp.vst3 AU/VXAmp.component; do
@@ -71,6 +72,8 @@ jobs:
         run: |
           curl -sSfLo pv.zip "$PLUGINVAL_URL/pluginval_macOS.zip"; unzip -q pv.zip
           pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --skip-gui-tests --validate /Library/Audio/Plug-Ins/VST3/VXAmp.vst3
+      - name: Engine tests on this Mac
+        run: cmake -B build -DVX_BUILD_PLUGIN=OFF && cmake --build build --parallel && ctest --test-dir build --output-on-failure
   windows:
     name: Windows x64
     runs-on: windows-2022
