@@ -25,7 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: Universal, runner: macos-15, archs: 'x86_64;arm64' }
+          - { label: Universal, runner: macos-15-intel, archs: 'x86_64;arm64' }
           - { label: Intel, runner: macos-15-intel, archs: x86_64 }
           - { label: AppleSilicon, runner: macos-15, archs: arm64 }
     runs-on: ${{ matrix.runner }}
