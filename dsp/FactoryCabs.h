@@ -15,15 +15,15 @@ struct CabSpec
 inline const std::vector<CabSpec>& factoryCabs()
 {
     static const std::vector<CabSpec> c {
-        { "Monolith 4x12",      "Oversized closed 4x12, dynamic mic just off the cap. Tight and forward.",       82, 4.5, 140, 2.0, 430, -4.5, 2700, 6.0, 5200, 34, 0.20, 0.03, 11, 2.6, false },
-        { "Monolith 4x12 Dark", "Same cabinet, mic towards the cone edge. Heavier low mids, less fizz.",          82, 5.0, 170, 3.0, 520, -3.0, 2100, 3.5, 4200, 30, 0.55, 0.03, 11, 2.4, false },
-        { "Obsidian 4x12",      "Stiff high-power speakers. Dry lows and a hard, clanking upper midrange.",       95, 3.0, 160, 1.0, 380, -5.5, 3300, 7.0, 5800, 38, 0.15, 0.025, 23, 3.0, false },
-        { "Ironclad 4x12",      "Large birch cabinet with a big low resonance for low tunings.",                  68, 6.0, 120, 3.0, 460, -5.0, 2500, 5.0, 4800, 32, 0.25, 0.04, 37, 2.6, false },
-        { "Vulture 2x12",       "Compact closed 2x12. Focused mids that cut through a dense mix.",               105, 3.5, 210, 2.5, 640, -2.0, 2200, 5.5, 5000, 30, 0.30, 0.03, 41, 2.8, false },
-        { "Cathedral 4x12",     "Same style of cabinet from further back, with more air and floor reflection.",   80, 4.0, 150, 2.0, 450, -3.5, 2900, 4.5, 5600, 26, 0.35, 0.35, 53, 3.2, false },
-        { "Grinder 1x15",       "Fifteen-inch speaker for bass weight. Good under a brighter amp.",              58, 6.0, 110, 4.0, 700, -2.5, 1700, 4.0, 3400, 28, 0.35, 0.04, 61, 2.2, false },
-        { "Scalpel 4x12",       "Bright ribbon-and-dynamic style blend for leads and fast riffing.",               90, 2.5, 180, 1.0, 400, -3.0, 3600, 5.0, 6800, 30, 0.10, 0.05, 71, 2.4, false },
-        { "Monolith Stereo",    "Two different mic positions, left and right. Wide from a single guitar.",        82, 4.5, 145, 2.2, 440, -4.0, 2600, 5.5, 5100, 32, 0.25, 0.03, 11, 2.6, true },
+        { "Monolith 4x12",      "Closed 4x12, mic just off the cap. Tight and forward.",       82, 4.5, 140, 2.0, 430, -4.5, 2700, 6.0, 5200, 34, 0.20, 0.03, 11, 2.6, false },
+        { "Monolith 4x12 Dark", "Mic at the cone edge. Heavy low mids, less fizz.",          82, 5.0, 170, 3.0, 520, -3.0, 2100, 3.5, 4200, 30, 0.55, 0.03, 11, 2.4, false },
+        { "Obsidian 4x12",      "Dry lows and a hard, clanking upper midrange.",       95, 3.0, 160, 1.0, 380, -5.5, 3300, 7.0, 5800, 38, 0.15, 0.025, 23, 3.0, false },
+        { "Ironclad 4x12",      "Big low resonance for low tunings.",                  68, 6.0, 120, 3.0, 460, -5.0, 2500, 5.0, 4800, 32, 0.25, 0.04, 37, 2.6, false },
+        { "Vulture 2x12",       "Compact. Focused mids that cut through a mix.",               105, 3.5, 210, 2.5, 640, -2.0, 2200, 5.5, 5000, 30, 0.30, 0.03, 41, 2.8, false },
+        { "Cathedral 4x12",     "Mic further back, with air and floor reflection.",   80, 4.0, 150, 2.0, 450, -3.5, 2900, 4.5, 5600, 26, 0.35, 0.35, 53, 3.2, false },
+        { "Grinder 1x15",       "Bass weight. Good under a brighter amp.",              58, 6.0, 110, 4.0, 700, -2.5, 1700, 4.0, 3400, 28, 0.35, 0.04, 61, 2.2, false },
+        { "Scalpel 4x12",       "Bright and open, for leads and fast riffing.",               90, 2.5, 180, 1.0, 400, -3.0, 3600, 5.0, 6800, 30, 0.10, 0.05, 71, 2.4, false },
+        { "Monolith Stereo",    "Different mic position left and right. Wide.",        82, 4.5, 145, 2.2, 440, -4.0, 2600, 5.5, 5100, 32, 0.25, 0.03, 11, 2.6, true },
         { "Cathedral Stereo",   "Spaced distant pair with natural width.",                                         80, 4.0, 150, 2.0, 450, -3.5, 2800, 4.5, 5600, 26, 0.35, 0.40, 83, 3.0, true } };
     return c;
 }

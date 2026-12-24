@@ -246,9 +246,9 @@ public:
     {
         return { { { 100e3, 1.8e3, 0.68e-6, 34e3, 1e6, 22e-9, 110e-12, 300 },
                    { 100e3, 1.8e3, 0.68e-6, 180e3, 820e3, 2.2e-9, 110e-12, 300 },
-                   { 100e3, 33e3, 0, 220e3, 560e3, 3.3e-9, 90e-12, 300 },
-                   { 220e3, 1.5e3, 1e-6, 270e3, 470e3, 4.7e-9, 75e-12, 330 },
-                   { 100e3, 2.7e3, 0, 330e3, 330e3, 10e-9, 60e-12, 330 } },
+                   { 100e3, 33e3, 0, 220e3, 560e3, 3.3e-9, 170e-12, 300 },
+                   { 220e3, 1.5e3, 1e-6, 270e3, 470e3, 4.7e-9, 150e-12, 330 },
+                   { 100e3, 2.7e3, 0, 330e3, 330e3, 10e-9, 120e-12, 330 } },
                  { 1.0, 1.0, 0.85, 0.75, 0.60 },
                  { 250e3, 1e6, 50e3, 47e3, 470e-12, 22e-9, 22e-9 }, 1500, 0.8, 95, 120, 0.30, 0.85, 0.006, 0.9 }; // bright Hz, bright amount, tight Hz, follower clip, power drive, makeup, drive range
     }
@@ -265,9 +265,9 @@ public:
     void prepare (double sampleRate)
     {
         fs = sampleRate; for (auto& s : stages) s.prepare (fs);
-        bright.set (voice.brightHz, fs); tight.set (voice.tightHz, fs); power.prepare (fs); set (ctl, true);
+        bright.set (voice.brightHz, fs); tight.set (voice.tightHz, fs); plateNode.set (22000, fs); power.prepare (fs); set (ctl, true);
     }
-    void reset() { for (auto& s : stages) s.reset(); stack.reset(); power.reset(); bright.reset(); tight.reset(); }
+    void reset() { for (auto& s : stages) s.reset(); stack.reset(); power.reset(); bright.reset(); tight.reset(); plateNode.reset(); }
     void set (const Controls& c, bool force = false)
     {
         if (force || c.low != ctl.low || c.mid != ctl.mid || c.high != ctl.high)
@@ -283,12 +283,13 @@ public:
         const double hi = bright.hp (v);
         v = tight.hp ((v + voice.brightAmount * (1 - ctl.drive) * hi * 1.5) * gain);
         for (size_t i = 1; i < stages.size(); ++i) v = stages[i].process (v * voice.scale[i]);
+        v = plateNode.lp (v);
         const double c = voice.followerClip; // the follower runs into grid conduction on one side first
         v = v > 0 ? v / std::sqrt (1 + (v / c) * (v / c)) : v / std::sqrt (1 + (v / (1.6 * c)) * (v / (1.6 * c)));
         return power.process (stack.process (v) * voice.powerDrive) * voice.makeup;
     }
 private:
-    AmpVoice voice; std::vector<TriodeStage> stages; ToneStack stack; PowerAmp power; OnePole bright, tight;
+    AmpVoice voice; std::vector<TriodeStage> stages; ToneStack stack; PowerAmp power; OnePole bright, tight, plateNode; // plateNode: stray capacitance at the follower's grid
     Controls ctl; double fs = 0, gain = 0.1;
 };
 }

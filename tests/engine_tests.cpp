@@ -56,7 +56,7 @@ static void amplifier()
             Amp a (voice); Oversampler o; o.prepare (f); a.prepare (fs * f); a.set ({ 0.6, 0.5, 0.5, 0.5, 0.5 }, true);
             s = spectrum ([&] (double x) { return o.process (x, [&] (double y) { return a.process (y); }); }, 0.3, k, N);
             double h = 0, al = 0; for (int i = 8; i < N / 2; ++i) { const int m = std::min (i % k, k - i % k); (m <= 4 ? h : al) = std::max (m <= 4 ? h : al, s[(size_t) i]); }
-            check (gainToDb (al / h) < (f == 8 ? -50 : -60), n + ": aliasing at " + std::to_string (f) + "x (1.2 kHz, high gain)", gainToDb (al / h), "dB");
+            check (gainToDb (al / h) < (f == 8 ? -56 : -70), n + ": aliasing at " + std::to_string (f) + "x (1.2 kHz, high gain)", gainToDb (al / h), "dB");
         }
         check (s[(size_t) (2 * k)] > s[(size_t) k] * 0.003 && s[(size_t) (3 * k)] > s[(size_t) k] * 0.02, n + ": even and odd harmonics", gainToDb (s[(size_t) (3 * k)] / s[(size_t) k]), "dB 3rd");
         const auto level = [&] (double in, double drive) { Amp b (voice); b.prepare (fs * 8); b.set ({ drive, 0.5, 0.5, 0.5, 0.5 }, true); double q = 0; for (int i = 0; i < (int) fs * 4; ++i) { const double y = b.process (in * std::sin (2 * kPi * 400 * i / (fs * 8))); if (i > fs * 2) q = std::max (q, std::abs (y)); } return q; };
