@@ -21,7 +21,7 @@ juce::ValueTree PresetLibrary::baseSound()
 {
     juce::ValueTree t ("Sound");
     for (int p = 0; p < vx::kNumParams; ++p) if (VXProcessor::isPresetParam (p)) t.setProperty (vx::kParams[p].id, vx::kParams[p].def, nullptr);
-    t.setProperty ("cab", "factory:Monolith 4x12", nullptr); t.setProperty ("parcab", "factory:Vulture 2x12", nullptr); t.setProperty ("nam", "", nullptr);
+    t.setProperty ("cab", "factory:Monolith 4x12", nullptr); t.setProperty ("parcab", "factory:Vulture 2x12", nullptr); t.setProperty ("nam", "", nullptr); t.setProperty ("nam2", "", nullptr); t.setProperty ("chain", VXProcessor::orderText (vx::defaultOrder()), nullptr);
     return t;
 }
 PresetLibrary::PresetLibrary (juce::File r) : root (std::move (r)) { favorites.addLines (root.getChildFile ("favorites.txt").loadFileAsString()); favorites.removeEmptyStrings(); refresh(); }

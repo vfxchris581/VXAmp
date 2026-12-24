@@ -25,6 +25,7 @@ int main (int argc, char** argv)
     e.prepare (fs);
     e.mainCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[(size_t) cab]), fs)));
     e.parCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[(size_t) pcab]), fs)));
+    if (const char* o = std::getenv ("ORDER")) { ChainOrder q = defaultOrder(); int k = 0; for (const char* c = o; *c && k < kNumModules; ++c) q[(size_t) k++] = (unsigned char) (*c <= 57 ? *c - 48 : *c - 87); e.setOrder (q); }
     if (auto c = nam.make (fs)) { std::printf ("%s: in %.3f out %.3f, %d samples\n", nam.info.architecture.c_str(), c->rmsIn, c->rmsOut, c->latency); e.namSlot.give (std::move (c)); }
     std::vector<float> x; for (int k = 0; k < 3; ++k) x.insert (x.end(), in.begin(), in.end()); std::vector<float> l (x.size()), r (x.size());
     const auto t0 = std::chrono::steady_clock::now(); for (size_t i = 0; i < x.size(); i += 64) e.process (&x[i], nullptr, &l[i], &r[i], (int) std::min<size_t> (64, x.size() - i));

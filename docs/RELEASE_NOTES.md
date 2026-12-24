@@ -1,9 +1,12 @@
 First public build of VXAmp.
 
 **In this version**
-- NAM loader for A1 and A2 captures: use one as a pedal, as the amp, or as a full rig
+- Two NAM loaders for A1 and A2 captures: use them as pedals, as either amp, or as full rigs
+- Movable signal chain: drag modules into any order
+- Dual Stereo: two amps, left and right
+- Strobe, needle and meter tuner, and a metronome
 - 16-band EQ, flutter, chorus, delay and reverb
-- 26 factory presets
+- 28 factory presets
 
 **Downloads**
 - macOS: the *Universal* DMG runs on Intel and Apple Silicon Macs with macOS 10.15 or newer. The separate Intel and AppleSilicon DMGs are smaller.
