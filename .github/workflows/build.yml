@@ -1,0 +1,122 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PLUGINVAL_URL: https://github.com/Tracktion/pluginval/releases/download/v1.0.4
+jobs:
+  linux:
+    name: Tests on Linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build xvfb libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxext-dev libxinerama-dev libxcursor-dev libxrandr-dev libxcomposite-dev libgl1-mesa-dev
+      - run: cmake -B build -G Ninja && cmake --build build
+      - run: xvfb-run -a ctest --test-dir build --output-on-failure
+  macos:
+    name: macOS ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: Universal, runner: macos-15, archs: 'x86_64;arm64' }
+          - { label: Intel, runner: macos-15-intel, archs: x86_64 }
+          - { label: AppleSilicon, runner: macos-15, archs: arm64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: which ninja || brew install ninja
+      - run: cmake -B build -G Ninja "-DCMAKE_OSX_ARCHITECTURES=${{ matrix.archs }}" && cmake --build build
+      - run: ctest --test-dir build --output-on-failure
+      - name: Check architectures and oldest macOS version
+        run: |
+          for f in Standalone/VXAmp.app VST3/VXAmp.vst3 AU/VXAmp.component; do
+            b="build/plugin/VXAmp_artefacts/Release/$f/Contents/MacOS/VXAmp"; lipo -info "$b"
+            for a in $(echo "${{ matrix.archs }}" | tr ';' ' '); do
+              lipo "$b" -verify_arch $a; v=$(vtool -arch $a -show-build "$b" | awk '/minos|version/{print $2; exit}'); echo "$f $a: macOS $v"
+              if [ $a = x86_64 ]; then test "$v" = 10.13; fi
+            done
+          done
+      - run: installer/make_dmg.sh build/plugin/VXAmp_artefacts/Release "$(cat VERSION)" ${{ matrix.label }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'VXAmp-macOS-${{ matrix.label }}', path: dist/*.dmg, if-no-files-found: error }
+  macos-check:
+    name: Install and validate on ${{ matrix.runner }}
+    needs: macos
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-14, macos-15]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: VXAmp-macOS-Universal }
+      - name: Install from the DMG
+        run: |
+          uname -m; sw_vers; hdiutil attach -quiet -mountpoint /tmp/vx *.dmg
+          sudo installer -pkg "/tmp/vx/Install VXAmp.pkg" -target /
+          test -d /Applications/VXAmp.app; test -d /Library/Audio/Plug-Ins/VST3/VXAmp.vst3; test -d /Library/Audio/Plug-Ins/Components/VXAmp.component
+      - name: Start the app
+        run: /Applications/VXAmp.app/Contents/MacOS/VXAmp & P=$!; sleep 8; kill -0 $P; kill $P
+      - name: Validate the Audio Unit
+        run: sudo killall -9 AudioComponentRegistrar || true; sleep 2; auval -v aufx Vxa1 Vxam
+      - name: Validate the VST3
+        run: |
+          curl -sSfLo pv.zip "$PLUGINVAL_URL/pluginval_macOS.zip"; unzip -q pv.zip
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --skip-gui-tests --validate /Library/Audio/Plug-Ins/VST3/VXAmp.vst3
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -G "Visual Studio 17 2022" -A x64 && cmake --build build --config Release --parallel
+        shell: cmd
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DVersion=$((Get-Content VERSION).Trim())" "/DSrc=$PWD\build\plugin\VXAmp_artefacts\Release" installer\windows.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with: { name: VXAmp-Windows, path: dist/*.exe, if-no-files-found: error }
+  windows-check:
+    name: Install and validate on ${{ matrix.runner }}
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: VXAmp-Windows }
+      - name: Install, start, validate, uninstall
+        shell: pwsh
+        run: |
+          $p = Start-Process -Wait -PassThru (Get-ChildItem *.exe)[0].FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES'; if ($p.ExitCode) { throw 'installer failed' }
+          $app = 'C:\Program Files\VXAmp\VXAmp.exe'; $vst = 'C:\Program Files\Common Files\VST3\VXAmp.vst3'
+          if (-not (Test-Path $app)) { throw 'app missing' }; if (-not (Test-Path $vst)) { throw 'plugin missing' }
+          $a = Start-Process -PassThru $app; Start-Sleep 8; if ($a.HasExited) { throw 'the app closed by itself' }; $a.Kill()
+          Invoke-WebRequest "$env:PLUGINVAL_URL/pluginval_Windows.zip" -OutFile pv.zip; Expand-Archive pv.zip pv
+          $v = Start-Process -Wait -PassThru -NoNewWindow pv\pluginval.exe -ArgumentList "--strictness-level 10 --validate-in-process --skip-gui-tests --validate `"$vst`""; if ($v.ExitCode) { throw 'pluginval failed' }
+          Start-Process -Wait 'C:\Program Files\VXAmp\unins000.exe' -ArgumentList '/VERYSILENT'; if (Test-Path $app) { throw 'uninstall left the app behind' }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, macos-check, windows-check]
+    permissions: { contents: write }
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --title "VXAmp $GITHUB_REF_NAME" --notes-file docs/RELEASE_NOTES.md
+        env: { GH_TOKEN: '${{ github.token }}' }

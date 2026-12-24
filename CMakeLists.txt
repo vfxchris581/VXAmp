@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 # 10.13 runs on every Mac from 2015 (and earlier); it is the oldest target current Xcode versions accept.
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest supported macOS")
-project(VXAmp VERSION 0.1.0 LANGUAGES C CXX)
+file(STRINGS VERSION VX_VERSION LIMIT_COUNT 1)
+project(VXAmp VERSION ${VX_VERSION} LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()

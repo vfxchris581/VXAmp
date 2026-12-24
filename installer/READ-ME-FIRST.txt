@@ -1,0 +1,10 @@
+VXAmp for macOS
+
+1. Open "Install VXAmp.pkg". It installs the VXAmp app, the VST3 and the Audio Unit.
+2. This build isn't signed with an Apple Developer ID yet, so macOS blocks it the first time.
+   Try to open it once, then go to System Settings > Privacy & Security and press "Open Anyway".
+   On macOS 14 and older you can also right-click the installer and choose Open.
+3. Start your DAW again so it finds the plugin.
+
+In the app, choose your interface under Settings > Audio device. The input starts muted to
+protect you from feedback: press the button in the yellow bar at the top to unmute it.

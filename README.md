@@ -1,0 +1,47 @@
+# VXAmp
+
+A modern high-gain guitar amplifier for low-tuned metal. Standalone app, VST3 and Audio Unit for macOS and Windows.
+
+VXAmp is an independent project with its own code, circuits, presets and cabinets. It is not affiliated with Odeholm Audio or any other manufacturer, and it contains no captured gear or third-party impulse responses.
+
+## Signal chain
+
+Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → Amplifier → Thicken → Parallel Amp → Cabinet → Lo-Fi → Output
+
+| Module | How it works |
+|---|---|
+| DI Match | Measures six seconds of your playing in 16 bands and corrects it towards a target curve. The targets were drawn for this project; they aren't measurements of real guitars. |
+| Auto Input | Peak and RMS detection, slow upward and fast downward gain, dead band, soft clip guard. |
+| Gate | Hysteresis, hold, range, and faster closing when a string is hand-stopped. |
+| Chug | Onset and palm-mute detection drive low-end compression and pick emphasis. |
+| Low Dirt | Band-limited distortion mixed with the clean path at 4x oversampling. |
+| Pitch | Time-domain polyphonic shifter. Splices are placed by correlation and re-synchronised on pick attacks. |
+| Amplifier | Five triode stages solved from tube equations and component values, with grid conduction, cathode dynamics and a cold clipper; follower, passive tone stack; push-pull power stage with supply sag, feedback and speaker load. |
+| Thicken | Sub-octave divider and compressed, saturated lows. |
+| Parallel Amp | Independent three-stage amplifier with its own cabinet, filters, offset, polarity and automatic alignment. |
+| Cabinet | Zero-latency partitioned convolution; mono and stereo WAV, AIFF and FLAC; any sample rate. |
+| Lo-Fi | Radio and telephone bands with distortion. |
+
+The ten factory cabinets are calculated from a speaker and room model (`dsp/FactoryCabs.h`).
+
+## Performance
+
+Total delay is 11 samples at 48 kHz. Pitch adds 3 ms when shifting down and 14 ms when shifting up; the host is told about all of it. When shifting up, the true delay moves a few milliseconds around that figure. The audio callback doesn't allocate, lock or touch the disk. Live playing uses 8x oversampling by default; bounces use 16x.
+
+## Building
+
+CMake 3.22+ and a C++17 compiler. JUCE 8.0.12 is downloaded automatically.
+
+    cmake -B build -DCMAKE_BUILD_TYPE=Release
+    cmake --build build --config Release
+    ctest --test-dir build -C Release --output-on-failure
+
+`dsp/` is the engine and has no dependencies. `plugin/` is the JUCE plugin and interface. `tests/engine_tests.cpp` measures every module and checks that every parameter changes the audio; `tests/plugin_tests.cpp` covers presets, impulse responses, session state and the interface.
+
+## Compatibility
+
+Intel builds need macOS 10.13 or newer and Apple Silicon builds macOS 11 or newer, so every Mac from 2015 on is covered. Windows 10 and 11, 64-bit. GitHub Actions builds and validates on Intel and Apple Silicon Macs and on Windows Server 2022 and 2025, the server editions of Windows 10 and 11's generation.
+
+## Licences
+
+JUCE is used under its AGPLv3 / commercial dual licence: distributing VXAmp as closed source requires a JUCE licence. The Barlow typeface is under the SIL Open Font License (`plugin/fonts/OFL.txt`).
