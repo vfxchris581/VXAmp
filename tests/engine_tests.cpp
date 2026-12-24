@@ -1,0 +1,188 @@
+// Engine tests. Every module is measured; every parameter must change the audio.
+#include "Engine.h"
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <new>
+#include <string>
+#if defined(__SSE__) || defined(_M_X64)
+#include <xmmintrin.h>
+#endif
+static std::atomic<bool> gWatch { false }; static std::atomic<int> gAllocs { 0 };
+void* operator new (std::size_t n) { if (gWatch) ++gAllocs; if (void* p = std::malloc (n ? n : 1)) return p; throw std::bad_alloc(); }
+void operator delete (void* p) noexcept { if (gWatch && p) ++gAllocs; std::free (p); }
+void operator delete (void* p, std::size_t) noexcept { if (gWatch && p) ++gAllocs; std::free (p); }
+
+using namespace vx;
+static int failed = 0, passed = 0;
+static void check (bool ok, const std::string& what, double value = 0, const char* unit = "")
+{ (ok ? passed : failed)++; std::printf ("%s  %s  [%.4g %s]\n", ok ? "ok  " : "FAIL", what.c_str(), value, unit); }
+constexpr double fs = 48000; using Buf = std::vector<float>;
+static double rms (const Buf& b, size_t a = 0, size_t e = 0) { if (! e) e = b.size(); double s = 0; for (size_t i = a; i < e; ++i) s += (double) b[i] * b[i]; return std::sqrt (s / (double) (e - a)); }
+static std::vector<double> spectrum (const std::function<double (double)>& f, double amp, int bin, int N)
+{ std::vector<std::complex<double>> s ((size_t) N); for (int i = 0; i < 2 * N; ++i) { const double y = f (amp * std::sin (2 * kPi * bin * i / N)); if (i >= N) s[(size_t) (i - N)] = y * (0.5 - 0.5 * std::cos (2 * kPi * i / N)); } FFT<double> F (N); F.run (s.data(), false); std::vector<double> m; for (int i = 0; i < N / 2; ++i) m.push_back (std::abs (s[(size_t) i])); return m; }
+
+static std::unique_ptr<Engine> make (const std::function<void (Engine&)>& setup = {}, bool cabs = true)
+{
+    auto e = std::make_unique<Engine>(); if (setup) setup (*e); e->prepare (fs);
+    if (cabs) { static const Impulse a = conditionImpulse (makeFactoryCab (factoryCabs()[8]), fs), b = conditionImpulse (makeFactoryCab (factoryCabs()[4]), fs);
+        e->mainCab.give (std::make_unique<Convolver> (a)); e->parCab.give (std::make_unique<Convolver> (b)); }
+    return e;
+}
+static Buf run (Engine& e, const Buf& x, int block = 64, Buf* right = nullptr)
+{ Buf l (x.size()), r (x.size()); for (size_t i = 0; i < x.size(); i += (size_t) block) e.process (&x[i], nullptr, &l[i], &r[i], (int) std::min<size_t> ((size_t) block, x.size() - i)); if (right) *right = r; return l; }
+
+static void foundation()
+{
+    for (int f : { 4, 8, 16 })
+    {
+        Oversampler o; o.prepare (f); std::vector<std::complex<double>> h (8192); for (int i = 0; i < 8192; ++i) h[(size_t) i] = o.process (i == 0, [] (double x) { return x; });
+        FFT<double> F (8192); F.run (h.data(), false); double worst = 0; for (int i = 1; i < 19000 * 8192 / fs; ++i) worst = std::max (worst, std::abs (gainToDb (std::abs (h[(size_t) i]))));
+        check (worst < 0.05, "oversampler " + std::to_string (f) + "x flat to 19 kHz", worst, "dB");
+    }
+    struct R { double t, m, l, f, db; }; const ToneStack::Parts p { 250e3, 1e6, 25e3, 47e3, 470e-12, 22e-9, 22e-9 }; double w = 0;
+    for (auto r : std::initializer_list<R> { { 0.1, 0.5, 0.05, 60, -7.0867 }, { 0.5, 0.1, 0.3, 250, -7.2303 }, { 0.5, 0.9, 0.3, 700, -7.4897 }, { 0.9, 0.5, 0.9, 2500, -1.8896 }, { 0.1, 0.1, 0.9, 8000, -16.3760 }, { 0.9, 0.9, 0.05, 120, -5.2503 },  })
+    { double B[4], A[4]; ToneStack::analogue (p, r.t, r.m, r.l, B, A); const std::complex<double> s (0, 2 * kPi * r.f); w = std::max (w, std::abs (gainToDb (std::abs ((B[0] + s * (B[1] + s * (B[2] + s * B[3]))) / (A[0] + s * (A[1] + s * (A[2] + s * A[3]))))) - r.db)); }
+    check (w < 0.01, "tone stack equals an independent nodal circuit solution", w, "dB");
+}
+static void amplifier()
+{
+    for (int v = 0; v < 2; ++v)
+    {
+        const std::string n = v ? "parallel amp" : "main amp"; const auto voice = v ? Amp::classic() : Amp::modern();
+        const int N = 16384, k = 425; std::vector<double> s;
+        for (int f : { 16, 8 })
+        {
+            Amp a (voice); Oversampler o; o.prepare (f); a.prepare (fs * f); a.set ({ 0.6, 0.5, 0.5, 0.5, 0.5 }, true);
+            s = spectrum ([&] (double x) { return o.process (x, [&] (double y) { return a.process (y); }); }, 0.3, k, N);
+            double h = 0, al = 0; for (int i = 8; i < N / 2; ++i) { const int m = std::min (i % k, k - i % k); (m <= 4 ? h : al) = std::max (m <= 4 ? h : al, s[(size_t) i]); }
+            check (gainToDb (al / h) < (f == 8 ? -50 : -60), n + ": aliasing at " + std::to_string (f) + "x (1.2 kHz, high gain)", gainToDb (al / h), "dB");
+        }
+        check (s[(size_t) (2 * k)] > s[(size_t) k] * 0.003 && s[(size_t) (3 * k)] > s[(size_t) k] * 0.02, n + ": even and odd harmonics", gainToDb (s[(size_t) (3 * k)] / s[(size_t) k]), "dB 3rd");
+        const auto level = [&] (double in, double drive) { Amp b (voice); b.prepare (fs * 8); b.set ({ drive, 0.5, 0.5, 0.5, 0.5 }, true); double q = 0; for (int i = 0; i < (int) fs * 4; ++i) { const double y = b.process (in * std::sin (2 * kPi * 400 * i / (fs * 8))); if (i > fs * 2) q = std::max (q, std::abs (y)); } return q; };
+        check (level (0.002, 0.9) > level (0.002, 0.2) * 2.5, n + ": Drive adds gain", gainToDb (level (0.002, 0.9) / level (0.002, 0.2)), "dB");
+        check (level (1.0, 0.7) < level (0.05, 0.7) * 6, n + ": compresses when pushed (26 dB more in)", gainToDb (level (1.0, 0.7) / level (0.05, 0.7)), "dB out");
+        // bias shift: gain right after a loud burst is lower than at rest
+        Amp c (voice); c.prepare (fs * 8); c.set ({ 0.6, 0.5, 0.5, 0.5, 0.5 }, true); const auto probe = [&] { double u = 0, w = 0; for (int i = 0; i < 3840; ++i) { const double p = 2 * kPi * 1000 * i / (fs * 8), h = 1 - std::cos (2 * kPi * i / 3840), y = c.process (0.00005 * std::sin (p)) * h; u += y * std::sin (p); w += y * std::cos (p); } return std::hypot (u, w); };
+        for (int i = 0; i < 200000; ++i) c.process (0); const double rest = probe(); for (int i = 0; i < 38400; ++i) c.process (1.5 * std::sin (2 * kPi * 110 * i / (fs * 8))); for (int i = 0; i < 1500; ++i) c.process (0); const double after = probe();
+        check (std::abs (gainToDb (after / rest)) > 0.3, n + ": operating point moves with playing dynamics", gainToDb (after / rest), "dB");
+    }
+}
+static void inputModules()
+{
+    { // DI match brings a dull DI onto the reference
+        DIMatch m; m.prepare (fs); m.startAnalysis(); Biquad dull; dull.shelf (1500, -9, true, fs); unsigned r = 5; std::vector<double> x; OnePole tilt; tilt.set (250, fs);
+        for (int i = 0; i < fs * 7; ++i) { r = r * 1664525u + 1013904223u; const double v = dull.process (tilt.lp (r / 4294967296.0 - 0.5)) * 0.5; x.push_back (v); m.analyse (v); }
+        check (m.progress() >= 1, "DI Match: analysis completes from the audio", m.progress());
+        const auto before = m.measured(); m.setControls (0, 1, 0); for (int i = 0; i < 2000; ++i) m.updateFilters();
+        DIMatch q; q.prepare (fs); q.startAnalysis(); for (auto v : x) q.analyse (m.process (v)); const auto after = q.measured();
+        double a = 0, b = 0, c1[16], c2[16]; DIMatch::curve (before.data(), 0, 0, c1); DIMatch::curve (after.data(), 0, 0, c2); for (int i = 2; i < 14; ++i) { a += std::abs (c1[i]); b += std::abs (c2[i]); }
+        check (b < a * 0.40, "DI Match: distance to the reference shrinks", b / a * 100, "% left");
+    }
+    for (double g : { 0.03, 0.9 })
+    {
+        AutoInput a; a.prepare (fs); auto x = TestRiff::render (fs); double pk = 0; for (int k = 0; k < 5; ++k) for (auto v : x) { const double y = a.process (v / 0.35 * g, true, -10, 0); if (k == 4) pk = std::max (pk, std::abs (y)); }
+        check (std::abs (gainToDb (pk) + 10) < 2.0, "Auto Input: reaches the -10 dB target", gainToDb (pk), "dB");
+    }
+    { double m = 0; for (double v = -8; v < 8; v += 0.01) m = std::max (m, std::abs (AutoInput::guard (v))); check (m <= 1.0 && AutoInput::guard (0.5) == 0.5, "Clip Guard: never over 0 dBFS, clean below -4 dB", m); }
+    {
+        Gate g; g.prepare (fs); const auto s = Gate::make (-50, 0.3, 30, 15, 6, 90, fs); const auto tone = [&] (double db, int n, double& last) { double p = 0; for (int i = 0; i < n; ++i) { last = g.process (dbToGain (db) * std::sin (2 * kPi * 200 * i / fs), s); if (i > n - 400) p = std::max (p, std::abs (last)); } return p; };
+        double l; tone (-60, 9600, l); check (gainToDb (tone (-60, 4800, l)) < -140, "Gate: silent below threshold", g.gain);
+        check (gainToDb (tone (-30, 480, l)) > -30.2, "Gate: fully open 10 ms after the pick", gainToDb (tone (-30, 480, l)), "dB");
+        check (gainToDb (tone (-53, 9600, l)) > -53.5, "Gate: hysteresis keeps it open 3 dB under threshold", 0);
+        int n = 0; tone (-20, 4800, l); do { g.process (0, s); g.publish(); ++n; } while (g.gain > 0.01 && n < 48000);
+        check (n / fs * 1000 < 60, "Gate: closed soon after a hard stop", n / fs * 1000, "ms");
+        { Gate q; q.prepare (fs); double low = 1; for (int i = 0; i < 48000; ++i) { q.process (dbToGain (-38) * std::sin (2 * kPi * 36.7 * i / fs), s); q.publish(); if (i > 4800) low = std::min (low, (double) q.gain); } check (low > 0.99, "Gate: no chatter on a sustained low D (36.7 Hz)", low); }
+        const auto h = Gate::make (-50, 0.3, 30, 200, 6, 90, fs); for (int i = 0; i < 4800; ++i) g.process (0.1 * std::sin (0.03 * i), h); double keep = 1; for (int i = 0; i < 1200; ++i) { g.process (0.0016, h); } g.publish(); keep = g.gain; check (keep > 0.5, "Gate: Hold delays closing", keep);
+    }
+    {
+        const auto palm = [] (double mute) { Chug c; c.prepare (fs); double m = 0; int n = 0; for (auto x : TestRiff::note (55, 0.4, mute, 1, fs, 5)) { c.process (x * 0.9, { 0.5, 0.5, 0.5, 1, 0.5 }); c.publish(); if (++n < 9600) m = std::max (m, (double) c.palm); } return m; };
+        check (palm (0.9) > 0.5 && palm (0.05) < 0.15, "Chug: tells palm mutes from open strings", palm (0.9) - palm (0.05));
+        const auto attackRatio = [] (double att) { Chug c; c.prepare (fs); const auto x = TestRiff::note (55, 0.3, 0.3, 1, fs, 5); Buf y; for (auto v : x) y.push_back ((float) c.process (v, { 1, att, 0, 1, 0.6 })); return rms (y, 0, 480) / rms (y, 4800, 9600); };
+        check (attackRatio (1) > attackRatio (0) * 1.25, "Chug: Attack lifts the pick over the sustain", gainToDb (attackRatio (1) / attackRatio (0)), "dB");
+    }
+}
+static void toneModules()
+{
+    for (double st : { -24., -12., -7., -1., 1., 5., 12., 24. })
+    {
+        PitchShifter p; p.prepare (fs); const double r = std::pow (2, st / 12), f[] = { 82.41, 123.47, 164.81 }; p.setRatio (r); const int N = 65536; std::vector<std::complex<double>> s ((size_t) N);
+        for (int i = 0; i < N * 2; ++i) { double x = 0; for (double q : f) x += 0.1 * std::sin (2 * kPi * q * i / fs); const double y = p.process (x, 1, 0); if (i >= N) s[(size_t) (i - N)] = y * (0.5 - 0.5 * std::cos (2 * kPi * i / N)); }
+        FFT<double> F (N); F.run (s.data(), false); double e = 0, t = 0; for (int i = 1; i < N / 2; ++i) { const double hz = i * fs / N, m = std::norm (s[(size_t) i]); t += m; for (double q : f) if (std::abs (hz - q * r) < 4) { e += m; break; } }
+        check (e / t > 0.99, "Pitch: three-note chord shifted " + std::to_string ((int) st) + " st", 100 * e / t, "% in tune");
+    }
+    {
+        Thicken t; t.prepare (fs); const int N = 65536; std::vector<std::complex<double>> s ((size_t) N); for (int i = 0; i < 2 * N; ++i) { const double x = 0.2 * std::sin (2 * kPi * 82.4 * i / fs) + 0.1 * std::sin (2 * kPi * 164.8 * i / fs), y = t.process (x, x, { 1, 0, 0, 1 }) - x; if (i >= N) s[(size_t) (i - N)] = y; }
+        FFT<double> F (N); F.run (s.data(), false); int b = 1; for (int i = 1; i < N / 2; ++i) if (std::abs (s[(size_t) i]) > std::abs (s[(size_t) b])) b = i; check (std::abs (b * fs / N - 41.2) < 1, "Thicken: generates the octave below 82.4 Hz", b * fs / N, "Hz");
+    }
+    for (int mode : { 0, 1 })
+    { LoFi l; l.prepare (fs); l.set (mode, 1000); const auto g = [&] (double hz) { l.reset(); double q = 0; for (int i = 0; i < 9600; ++i) { const double y = l.process (0.05 * std::sin (2 * kPi * hz * i / fs), 0, 1); if (i > 4800) q = std::max (q, std::abs (y)); } return gainToDb (q / 0.05); };
+      check (g (1000) - g (80) > 40 && g (1000) - g (9000) > 40, mode ? "Lo-Fi: telephone band" : "Lo-Fi: radio band", g (1000) - g (9000), "dB rejection"); }
+    double w = 0; for (double f : { 23.12, 27.5, 30.87, 41.2, 51.91, 61.74, 82.41, 110.0, 196.0, 329.63, 659.26 }) for (double c : { -11.0, 0.0, 7.0 })
+    { Tuner t; t.prepare (fs); const double g = f * std::pow (2, c / 1200); Tuner::Result r; int i = 0; for (auto v : TestRiff::note (g, 1.0, 0.05, 1, fs, 3)) { t.push (v); if (++i % 1600 == 0 && i > 20000) r = t.analyse (440); } w = std::max (w, r.valid ? std::abs (100 * (r.note + r.cents / 100 - 69 - 12 * std::log2 (g / 440))) : 999); }
+    check (w < 1, "Tuner: worst error from F#0 (23 Hz) to E5", w, "cents");
+}
+static void cabinet()
+{
+    Impulse ir = conditionImpulse (makeFactoryCab (factoryCabs()[8]), fs); Convolver c (ir); double e = 0; Buf x (7000); unsigned r = 1; for (auto& v : x) { r = r * 1664525u + 1013904223u; v = (float) (r / 4294967296.0 - 0.5); }
+    for (int i = 0; i < 7000; ++i) { float a, b; c.process (x[(size_t) i], a, b); if (i % 7) continue; double y = 0, z = 0; for (int k = 0; k <= i && k < (int) ir.l.size(); ++k) { y += x[(size_t) (i - k)] * ir.l[(size_t) k]; z += x[(size_t) (i - k)] * ir.r[(size_t) k]; } e = std::max ({ e, std::abs (a - y), std::abs (b - z) }); }
+    check (e < 2e-5, "Convolution: equals direct calculation, zero latency, stereo", e);
+    Buf s; for (int i = 0; i < 4410; ++i) s.push_back ((float) std::sin (2 * kPi * 1000 * i / 44100.0)); const auto q = resample (s, 44100, 96000); double err = 0; const double g = 44100.0 / 96000; for (int i = 1000; i < 8000; ++i) err = std::max (err, std::abs (q[(size_t) i] / g - std::sin (2 * kPi * 1000 * i / 96000.0)));
+    check (err < 1e-4, "IR sample-rate conversion 44.1 -> 96 kHz", gainToDb (err), "dB error");
+    bool ok = true; for (auto& f : factoryCabs()) { const auto h = conditionImpulse (makeFactoryCab (f), 44100); for (auto v : h.l) ok &= std::isfinite (v) && std::abs (v) < 4; ok &= f.stereo == h.stereo(); } check (ok, "All factory cabinets are valid", (double) factoryCabs().size(), "cabs");
+}
+static void everythingOn (Engine& e) { for (Param p : { di_on, ld_on, pitch_on, thk_on, par_on, lofi_on }) e.set (p, 1); e.set (pitch_tune, -2); e.set (pitch_wham, 30); e.set (pitch_mix, 70); e.set (lofi_blend, 50); }
+static void engine()
+{
+    auto riff = TestRiff::render (fs); unsigned r = 9; for (auto& v : riff) { r = r * 1664525u + 1013904223u; v += (float) ((r / 4294967296.0 - 0.5) * 0.0006); }
+    { auto a = make (everythingOn), b = make (everythingOn); const auto x = run (*a, riff, 512), y = run (*b, riff, 37); double d = 0; for (size_t i = 0; i < x.size(); ++i) d = std::max (d, (double) std::abs (x[i] - y[i])); check (d == 0, "Same output for every host buffer size", d); }
+    { auto a = make (everythingOn); run (*a, Buf (riff.begin(), riff.begin() + 4800)); std::vector<std::unique_ptr<Convolver>> c; Buf l (512), q (512); gAllocs = 0;
+      for (size_t i = 0; i + 512 < 96000; i += 512) { if (i == 20480) { a->mainCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[1]), fs))); a->startAlign(); a->match.startAnalysis(); a->playRiff (true); } if (i == 40960) for (Param p : { ld_on, gate_on, amp_on, cab_on, par_on, pitch_on, thk_on, lofi_on, di_on, chug_on }) a->set (p, 0); if (i == 61440) for (int p = 0; p < kNumParams; ++p) if (p != quality) a->set (p, kParams[p].max); gWatch = true; a->process (&riff[i], nullptr, l.data(), q.data(), 512); gWatch = false; }
+      check (gAllocs == 0, "No memory allocation in the audio callback", gAllocs); }
+    { // latency: the chain with all processing off, against the reported value
+        for (int pit : { 0, 1 }) { auto a = make ([&] (Engine& e) { for (Param p : { gate_on, chug_on, amp_on, cab_on, ai_on, ai_protect, out_limit }) e.set (p, 0); e.set (pitch_on, (float) pit); e.set (pitch_mix, 0); }); Buf x (4800); x[1000] = 0.5f; const auto y = run (*a, x); int at = 0; for (int i = 0; i < 4800; ++i) if (std::abs (y[(size_t) i]) > std::abs (y[(size_t) at])) at = i; check (at - 1000 == a->latency(), pit ? "Reported latency is exact (pitch on)" : "Reported latency is exact", at - 1000, "samples"); }
+        auto a = make ([] (Engine& e) { for (Param p : { gate_on, chug_on, cab_on, ai_on }) e.set (p, 0); e.set (amp_drive, 0); }); Buf x (24000); for (int i = 0; i < 24000; ++i) x[(size_t) i] = (float) (0.004 * std::sin (2 * kPi * 1000 * i / fs) * (i > 12000)); const auto y = run (*a, x); int on = 12000; while (on < 23999 && std::abs (y[(size_t) on]) < 0.002) ++on; check (on - 12000 <= a->latency() + 24, "Amp path starts within the reported latency", on - 12000, "samples");
+    }
+    { auto a = make(); run (*a, riff); const auto y = run (*a, Buf (48000, 0.0f)); check (gainToDb (rms (y, 24000)) < -100, "Silent when you stop playing", gainToDb (rms (y, 24000)), "dB"); }
+    { // switching: no step larger than the signal itself makes
+        double worst = 0; std::string which; Buf tone; for (int i = 0; i < 48000; ++i) tone.push_back ((float) (0.2 * std::sin (2 * kPi * 110 * i / fs)));
+        for (Param p : { di_on, gate_on, chug_on, ld_on, pitch_on, amp_on, thk_on, par_on, cab_on, lofi_on, cleanse, par_inv, tuner_on })
+        { auto a = make(); a->set (cab_hc, 2500); const auto pre = run (*a, tone); a->set (p, a->get (p) > 0.5f ? 0.0f : 1.0f); const auto post = run (*a, tone); const auto rough = [] (const Buf& b, size_t s, size_t e) { double m = 0; for (size_t i = s + 3; i < e; ++i) m = std::max (m, (double) std::abs (b[i] - 3 * b[i - 1] + 3 * b[i - 2] - b[i - 3])); return m; };
+          const double jump = rough (post, 0, 2400) / std::max ({ rough (pre, 40000, 48000), rough (post, 30000, 48000), 1e-3 }); if (jump > worst) { worst = jump; which = kParams[p].id; } }
+        check (worst < 2.0, "Switching modules is click-free (worst: " + which + ")", worst, "x normal");
+    }
+    { // robustness
+        std::srand (3); bool ok = true; double pk = 0; for (int t = 0; t < 60; ++t) { auto a = make ([&] (Engine& e) { for (int p = 0; p < kNumParams; ++p) { const auto& i = kParams[p]; const int n = p == in_source || p == lofi_mode ? 1 : p == quality ? 0 : i.kind == Kind::Choice ? 2 : 0; const double u = std::rand() / (double) RAND_MAX; const double q = t % 3 == 0 ? std::round (u) : u; e.set (p, i.kind == Kind::Choice ? (float) (int) (u * (n + 0.99)) : i.kind == Kind::Toggle ? (float) (u > 0.4) : (float) (i.min + q * (i.max - i.min))); } e.set (out_limit, 1); e.set (tuner_on, 0); });
+            Buf x (riff.begin(), riff.begin() + 9600); if (t % 4 == 0) for (auto& v : x) v = v > 0 ? 1.0f : -1.0f; if (t % 5 == 0) x[500] = std::numeric_limits<float>::quiet_NaN(); for (auto v : run (*a, x)) { ok &= std::isfinite (v); pk = std::max (pk, (double) std::abs (v)); } for (auto v : run (*a, Buf (4800))) ok &= std::isfinite (v); }
+        check (ok && pk <= 0.9, "60 random settings with abusive input stay finite and below 0 dBFS", pk);
+    }
+    { auto a = make ([] (Engine& e) { e.set (par_on, 1); }); run (*a, riff); a->startAlign(); run (*a, riff); check (a->alignReady(), "Auto Align: captures both amps", 1); const auto al = a->finishAlign();
+      const auto level = [&] (double ms, bool inv) { auto b = make ([&] (Engine& e) { e.set (par_on, 1); e.set (par_blend, 50); e.set (par_align, (float) ms); e.set (par_inv, inv); }); run (*b, riff); return rms (run (*b, riff)); };
+      check (al.ok && level (al.ms, al.invert) >= level (al.ms, ! al.invert), "Auto Align: picks the polarity and offset that add up", al.ms, "ms"); }
+    // every parameter must do something audible in a situation where it applies
+    int dead = 0, n = 0;
+    for (int p = 0; p < kNumParams; ++p)
+    {
+        if (p == tuner_ref) continue; // display only; covered by the tuner test
+        const auto& i = kParams[p]; float lo = i.min, hi = i.max; if (i.kind == Kind::Choice) { int k = 1; for (const char* c = i.choices; *c; ++c) k += *c == '|'; lo = 0; hi = (float) (k - 1); }
+        const auto render = [&] (float v)
+        {
+            auto e = make ([&] (Engine& q) { everythingOn (q); q.set (tuner_on, p == tuner_mute); q.set (tuner_mute, 1); if (p == ai_protect) q.set (in_gain, 24), q.set (ai_on, 0); if (p == cleanse) q.set (lofi_on, 0); if (p == out_limit) q.set (out_gain, 12);
+                q.set (gate_thr, -35); q.set ((int) p, v); });
+            std::array<float, 16> m; for (int b = 0; b < 16; ++b) m[(size_t) b] = (float) (DIMatch::reference (1, b) + (b % 4) * 2 - b * 0.5); e->match.setMeasured (m.data(), true);
+            Buf l (48000), q (48000), in (riff.begin(), riff.begin() + 48000), in2 (in); for (auto& s : in2) s *= -0.5f; e->process (in.data(), in2.data(), l.data(), q.data(), 48000); l.insert (l.end(), q.begin(), q.end()); return l;
+        };
+        const auto a = render (lo), b = render (hi); Buf d (a.size()); for (size_t k = 0; k < a.size(); ++k) d[k] = a[k] - b[k];
+        const double db = gainToDb (rms (d) / std::max (rms (a), rms (b))); ++n; if (db < -45) { ++dead; std::printf ("      %s has no effect (%.1f dB)\n", i.id, db); }
+    }
+    check (dead == 0, "All " + std::to_string (n) + " audio parameters change the sound", dead, "without effect");
+}
+int main()
+{
+#if defined(__SSE__) || defined(_M_X64)
+    _mm_setcsr (_mm_getcsr() | 0x8040);
+#endif
+    std::setvbuf (stdout, nullptr, _IONBF, 0);
+    foundation(); amplifier(); inputModules(); toneModules(); cabinet(); engine();
+    std::printf ("\n%d passed, %d failed\n", passed, failed); return failed != 0;
+}
