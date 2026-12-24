@@ -20,33 +20,31 @@ jobs:
       - run: cmake -B build -G Ninja && cmake --build build
       - run: xvfb-run -a ctest --test-dir build --output-on-failure
   macos:
-    name: macOS ${{ matrix.label }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { label: Universal, runner: macos-15-intel, archs: 'x86_64;arm64' }
-          - { label: Intel, runner: macos-15-intel, archs: x86_64 }
-          - { label: AppleSilicon, runner: macos-15-intel, archs: arm64 }
-    runs-on: ${{ matrix.runner }}
+    name: macOS packages
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - run: which ninja || brew install ninja
-      - run: cmake -B build -G Ninja "-DCMAKE_OSX_ARCHITECTURES=${{ matrix.archs }}" && cmake --build build
-      - if: matrix.archs != 'arm64' # those run on Apple Silicon in the next job
-        run: ctest --test-dir build --output-on-failure
+      - run: cmake -B build -G Ninja "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64" && cmake --build build
+      - run: ctest --test-dir build --output-on-failure
       - name: Check architectures and oldest macOS version
         run: |
           for f in Standalone/VXAmp.app VST3/VXAmp.vst3 AU/VXAmp.component; do
-            b="build/plugin/VXAmp_artefacts/Release/$f/Contents/MacOS/VXAmp"; lipo -info "$b"
-            for a in $(echo "${{ matrix.archs }}" | tr ';' ' '); do
-              lipo "$b" -verify_arch $a; v=$(vtool -arch $a -show-build "$b" | awk '/minos|version/{print $2; exit}'); echo "$f $a: macOS $v"
-              if [ $a = x86_64 ]; then test "$v" = 10.15; fi
-            done
+            b="build/plugin/VXAmp_artefacts/Release/$f/Contents/MacOS/VXAmp"; lipo "$b" -verify_arch x86_64 arm64
+            v=$(vtool -arch x86_64 -show-build "$b" | awk '/minos|version/{print $2; exit}'); echo "$f: macOS $v"; test "$v" = 10.15
           done
-      - run: installer/make_dmg.sh build/plugin/VXAmp_artefacts/Release "$(cat VERSION)" ${{ matrix.label }}
+      - name: Universal, Intel and Apple Silicon packages
+        run: |
+          installer/make_dmg.sh build/plugin/VXAmp_artefacts/Release "$(cat VERSION)" Universal
+          installer/make_dmg.sh build/plugin/VXAmp_artefacts/Release "$(cat VERSION)" Intel x86_64
+          installer/make_dmg.sh build/plugin/VXAmp_artefacts/Release "$(cat VERSION)" AppleSilicon arm64
+          ls -la dist
       - uses: actions/upload-artifact@v4
-        with: { name: 'VXAmp-macOS-${{ matrix.label }}', path: dist/*.dmg, if-no-files-found: error }
+        with: { name: VXAmp-macOS-Universal, path: dist/*-Universal.dmg, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: VXAmp-macOS-Intel, path: dist/*-Intel.dmg, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: VXAmp-macOS-AppleSilicon, path: dist/*-AppleSilicon.dmg, if-no-files-found: error }
   macos-check:
     name: Install and validate on ${{ matrix.runner }}
     needs: macos
