@@ -1,6 +1,7 @@
 #pragma once
 #include "Engine.h"
 #include "NamFile.h"
+#include "Midi.h"
 #include "Presets.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -10,7 +11,7 @@ class VXProcessor : public juce::AudioProcessor, private juce::Timer
 public:
     VXProcessor(); ~VXProcessor() override;
     const juce::String getName() const override { return "VXAmp"; }
-    bool acceptsMidi() const override { return false; }
+    bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return engine.tailSeconds(); }
     int getNumPrograms() override { return 1; }
@@ -47,12 +48,13 @@ public:
     void selectAB (int); int currentAB() const { return ab; } void copyAB();
     void loadPreset (const Preset&); juce::String presetName { "Default" }; bool isModified() const; void markClean();
 
-    vx::Engine engine; juce::AudioProcessorValueTreeState apvts; PresetLibrary presets;
+    vx::Engine engine; juce::AudioProcessorValueTreeState apvts; PresetLibrary presets; MidiControl midi { apvts };
+    void stepPreset (int direction); void tapTempo(); void saveMidiSetup(); juce::File midiFile() const { return PresetLibrary::defaultRoot().getChildFile ("midi.xml"); }
 private:
     void timerCallback() override; void rebuildIR (Slot); void reprepare(); void updateLatency(); void updateTempo();
     std::array<std::atomic<float>*, vx::kNumParams> raw {}; juce::CriticalSection irLock; mutable juce::CriticalSection prepareLock;
     struct IR { juce::String source, error; vx::Impulse original, ready; }; std::array<IR, 2> irs; vx::NamFile nam; juce::String namSource, namErr; void rebuildNam();
     std::array<juce::ValueTree, 2> slots; int ab = 0; juce::ValueTree clean; std::vector<float> scratch;
-    double rate = 0; int preparedQuality = -1;
+    double rate = 0; int preparedQuality = -1, midiSaved = 0, tick = 0; std::vector<double> taps;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VXProcessor)
 };

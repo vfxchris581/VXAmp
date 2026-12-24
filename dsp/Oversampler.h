@@ -26,6 +26,7 @@ inline std::vector<double> designHalfband (int nCoef, double transition)
 /** Chain of polyphase IIR half-band stages. Very low delay with ~100 dB stop-band. */
 class Oversampler
 {
+public:
     struct Path { std::array<double, 6> a {}, x {}, y {}; int n = 0;
         double run (double in) { for (int i = 0; i < n; ++i) { const double o = (in - y[(size_t) i]) * a[(size_t) i] + x[(size_t) i]; x[(size_t) i] = in; y[(size_t) i] = o; in = o; } return in; } };
     struct Half
@@ -37,6 +38,7 @@ class Oversampler
         double down (double a, double b) { return 0.5 * (p0.run (b) + p1.run (a)); }
         void reset() { p0.x = {}; p0.y = {}; p1.x = {}; p1.y = {}; }
     };
+private:
     std::array<Half, 4> ups, downs;
     int stages = 3;
 public:

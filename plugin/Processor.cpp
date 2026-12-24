@@ -12,7 +12,7 @@ static juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
         else if (p.kind == Kind::Choice) l.add (std::make_unique<juce::AudioParameterChoice> (id, full, juce::StringArray::fromTokens (p.choices, "|", ""), (int) p.def));
         else
         {
-            const bool step = juce::String (p.unit) == "st"; juce::NormalisableRange<float> r (p.min, p.max, step ? 1.0f : 0.0f); if (! step) r.setSkewForCentre (p.centre);
+            const bool step = juce::String (p.unit) == "st" || juce::String (p.id) == "sht_steps" || juce::String (p.id) == "sht_rep"; juce::NormalisableRange<float> r (p.min, p.max, step ? 1.0f : 0.0f); if (! step) r.setSkewForCentre (p.centre);
             const juce::String u (p.unit); const int dec = step ? 0 : u == "x" ? 2 : u == "Hz" && p.max <= 20 ? (p.min < 1 ? 2 : 1) : p.max - p.min > 500 ? 0 : p.max - p.min > 90 && u != "dB" ? 0 : u == "ms" && p.max <= 2 ? 2 : 1;
             l.add (std::make_unique<juce::AudioParameterFloat> (id, full, r, p.def, juce::AudioParameterFloatAttributes().withLabel (u)
                 .withStringFromValueFunction ([dec] (float v, int) { return dec == 0 ? juce::String (juce::roundToInt (v)) : juce::String (v, dec); })
@@ -30,7 +30,9 @@ VXProcessor::VXProcessor()
 {
     for (int i = 0; i < kNumParams; ++i) raw[(size_t) i] = apvts.getRawParameterValue (kParams[i].id);
     if (auto* p = presets.find ("Current")) loadPreset (*p);
-    slots[0] = getSound(); slots[1] = getSound(); startTimerHz (10);
+    slots[0] = getSound(); slots[1] = getSound();
+    if (const auto x = juce::parseXML (midiFile())) midi.restore (juce::ValueTree::fromXml (*x)); // a new instance starts with your pedalboard already set up
+    midiSaved = midi.version; startTimerHz (30);
 }
 VXProcessor::~VXProcessor() { stopTimer(); }
 
@@ -48,10 +50,10 @@ void VXProcessor::prepareToPlay (double sr, int block)
 }
 void VXProcessor::reprepare() { if (rate <= 0) return; suspendProcessing (true); { const juce::ScopedLock cb (getCallbackLock()); prepareToPlay (rate, getBlockSize()); } suspendProcessing (false); }
 
-void VXProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&)
+void VXProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer& messages)
 {
-    const juce::ScopedNoDenormals nd; const int n = b.getNumSamples(), ch = getTotalNumOutputChannels(); if (n == 0 || rate <= 0) return;
-    for (int i = 0; i < kNumParams; ++i) engine.set (i, raw[(size_t) i]->load (std::memory_order_relaxed));
+    const juce::ScopedNoDenormals nd; for (const auto m : messages) midi.handle (m.getMessage()); const int n = b.getNumSamples(), ch = getTotalNumOutputChannels(); if (n == 0 || rate <= 0) return;
+    for (int i = 0; i < kNumParams; ++i) engine.set (i, midi.valueOf (i, raw[(size_t) i]->load (std::memory_order_relaxed)));
     updateTempo();
     const float* inL = b.getReadPointer (0); const float* inR = getTotalNumInputChannels() > 1 ? b.getReadPointer (1) : nullptr;
     if (ch > 1) { engine.process (inL, inR, b.getWritePointer (0), b.getWritePointer (1), n); for (int c = 2; c < b.getNumChannels(); ++c) b.clear (c, 0, n); return; }
@@ -71,8 +73,19 @@ void VXProcessor::updateTempo()
 void VXProcessor::processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiBuffer&)
 { if (getTotalNumInputChannels() == 1 && getTotalNumOutputChannels() == 2) b.copyFrom (1, 0, b, 0, 0, b.getNumSamples()); }
 
+void VXProcessor::stepPreset (int d)
+{ const auto l = presets.filter ("All", {}); if (l.empty()) return; int i = d > 0 ? -1 : 0; for (size_t k = 0; k < l.size(); ++k) if (l[k]->name == presetName) i = (int) k; const int n = (int) l.size(); loadPreset (*l[(size_t) (((i + d) % n + n) % n)]); }
+void VXProcessor::tapTempo()
+{
+    const double t = juce::Time::getMillisecondCounterHiRes(); if (! taps.empty() && t - taps.back() > 2500) taps.clear(); taps.push_back (t); if (taps.size() > 8) taps.erase (taps.begin());
+    if (taps.size() >= 3) { auto* q = apvts.getParameter ("met_bpm"); q->setValueNotifyingHost (q->convertTo0to1 ((float) juce::jlimit (30.0, 300.0, 60000.0 * (double) (taps.size() - 1) / (taps.back() - taps.front())))); }
+}
+void VXProcessor::saveMidiSetup() { const auto f = midiFile(); f.getParentDirectory().createDirectory(); if (const auto x = midi.save().createXml()) x->writeTo (f); midiSaved = midi.version; }
 void VXProcessor::timerCallback()
 {
+    midi.flush(); for (int k = midi.takeAction (MidiControl::nextPreset); k > 0; --k) stepPreset (1); for (int k = midi.takeAction (MidiControl::prevPreset); k > 0; --k) stepPreset (-1); if (midi.takeAction (MidiControl::abSwitch) & 1) selectAB (1 - ab); if (midi.takeAction (MidiControl::tapTempo) > 0) tapTempo();
+    if (const int p = midi.takeProgram(); p >= 0) { const auto fav = presets.filter ("Favorites", {}); const auto l = fav.empty() ? presets.filter ("All", {}) : fav; if (p < (int) l.size()) loadPreset (*l[(size_t) p]); }
+    if (midi.learning() < 0 && midi.version != midiSaved) saveMidiSetup(); if (++tick % 60 == 0) midi.checkDevice();
     engine.mainCab.collect(); engine.parCab.collect(); engine.namSlot.collect();
     if (rate > 0 && (int) raw[quality]->load() != preparedQuality) reprepare(); // offline rendering is picked up in prepareToPlay, never mid-bounce
     updateLatency();
@@ -167,6 +180,7 @@ void VXProcessor::getStateInformation (juce::MemoryBlock& m)
     if (engine.match.progress() >= 1) { juce::StringArray a; for (float v : engine.match.measured()) a.add (juce::String (v, 3)); t.setProperty ("diMatch", a.joinIntoString (" "), nullptr); }
     for (auto* k : { "scale", "tips" }) if (apvts.state.hasProperty (k)) t.setProperty (k, apvts.state[k], nullptr);
     juce::ValueTree p ("Values"); for (int i = 0; i < kNumParams; ++i) p.setProperty (kParams[i].id, raw[(size_t) i]->load(), nullptr); t.appendChild (p, nullptr);
+    t.appendChild (midi.save(), nullptr);
     juce::ValueTree o ("Other"); o.appendChild (slots[(size_t) (1 - ab)].createCopy(), nullptr); t.appendChild (o, nullptr);
     if (clean.isValid()) { juce::ValueTree c ("Clean"); c.appendChild (clean.createCopy(), nullptr); t.appendChild (c, nullptr); }
     if (const auto x = t.createXml()) copyXmlToBinary (*x, m);
@@ -174,6 +188,7 @@ void VXProcessor::getStateInformation (juce::MemoryBlock& m)
 void VXProcessor::setStateInformation (const void* d, int n)
 {
     const auto x = getXmlFromBinary (d, n); if (x == nullptr) return; const auto t = juce::ValueTree::fromXml (*x); if (! t.hasType ("VXAmpState")) return;
+    midi.restore (t.getChildWithName ("Midi")); midiSaved = midi.version;
     const auto v = t.getChildWithName ("Values"); for (int i = 0; i < kNumParams; ++i) if (v.hasProperty (kParams[i].id)) { auto* q = apvts.getParameter (kParams[i].id); q->setValueNotifyingHost (q->convertTo0to1 ((float) v[kParams[i].id])); }
     for (auto [s, k] : { std::pair { mainCab, "cab" }, std::pair { parCab, "parcab" } }) if (t.hasProperty (k)) loadIR (s, t[k].toString());
     if (const auto n = t["nam"].toString(); n.isNotEmpty()) loadNam (n);

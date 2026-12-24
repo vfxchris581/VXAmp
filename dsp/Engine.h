@@ -5,7 +5,9 @@
 #include "FactoryCabs.h"
 #include "InputStage.h"
 #include "Metronome.h"
+#include "Organ.h"
 #include "Params.h"
+#include "Shutter.h"
 #include "TestRiff.h"
 #include "ToneModules.h"
 #include "Tuner.h"
@@ -23,11 +25,11 @@ class Engine
     AutoInput autoIn; Gate gate; Chug chug; LowDirt dirt; PitchShifter pitch; Amp amp { Amp::modern() }, par { Amp::classic() };
     Oversampler osA, osP; Thicken thick; LoFi lofiL, lofiR; Biquad cabF[4], parF[2]; Delay namDry, namAlign, ampDry, dirtDry, cleanTap, parDelay, mainDelay, mainDelayR;
     Gate::Set gs; Chug::Set cs; LowDirt::Set ds; Thicken::Set ts;
-    vfxa::GraphicEq eq; vfxa::StudioDelay delay; vfxa::StudioReverb reverb; vfxa::StudioDelay::Params dp; vfxa::StudioReverb::Params rp; Flutter flutter; Chorus chorus; Flutter::Set fs_; Chorus::Set chs;
+    vfxa::GraphicEq eq; vfxa::StudioDelay delay; vfxa::StudioReverb reverb; vfxa::StudioDelay::Params dp; vfxa::StudioReverb::Params rp; Flutter flutter; Chorus chorus; Organ organ; Shutter shutter; Shutter::Set shs; double orgL[kChunk] {}, orgR[kChunk] {}; Flutter::Set fs_; Chorus::Set chs;
     // bypass cross-fades
     struct Fade { Ramp r; bool was = false; bool active() const { return r.v > 0 || r.left > 0; } };
-    Fade fDi, fGate, fChug, fDirt, fPitch, fAmp, fThk, fPar, fCab, fLofi, fMute, fFlt, fCho;
-    Ramp gIn, gAmp, gCab, gOut, gBlend, gWidth, gAlign, gInv, gEq; double limG = 1; int quality = 8, osNow = 0;
+    Fade fDi, fGate, fChug, fDirt, fPitch, fAmp, fThk, fPar, fCab, fLofi, fMute, fFlt, fCho, fOrg, fSht;
+    Ramp gIn, gAmp, gCab, gOut, gBlend, gWidth, gAlign, gInv, gEq, gOrg, gOrgAmp; double limG = 1; int quality = 8, osNow = 0;
     std::vector<float> riff; std::atomic<bool> riffOn { false }; size_t riffPos = 0; Ramp riffFade; bool riffWas = false;
     std::vector<float> capA, capB; std::atomic<int> capState { 0 }; int capPos = 0;
 
@@ -64,6 +66,11 @@ class Engine
         start (fPar, on (par_on), [&] { par.reset(); osP.reset(); });
         fade (fCab, on (cab_on), snap); start (fLofi, on (lofi_on), [&] { lofiL.reset(); lofiR.reset(); });
         fade (fFlt, on (flt_on), snap); fade (fCho, on (cho_on), snap);
+        start (fOrg, on (org_on), [&] { organ.reset(); });
+        if (on (sht_on) && ! fSht.active()) shutter.reset();
+        fade (fSht, on (sht_on), snap);
+        if (fOrg.active() || fOrg.was) { Organ::Set o; for (int b = 0; b < Organ::kBars; ++b) o.bar[(size_t) b] = target[(size_t) (org_b1 + b)].load (std::memory_order_relaxed); o.click = pc (org_click); o.attack = cur[org_att] * 0.001; o.sustain = pc (org_sus); o.drive = pc (org_drive); o.rotary = (int) cur[org_rot]; organ.set (o); }
+        { const double q = on (sht_sync) ? shutterRate ((int) cur[sht_div], bpm.load (std::memory_order_relaxed)) : cur[sht_rate]; shs.rate = q; shs.mode = (int) cur[sht_mode]; shs.pattern = (int) cur[sht_pat]; shs.repeats = (int) std::lround (target[sht_rep].load()); shs.steps = clampv ((int) std::lround (target[sht_steps].load()), 1, 8); shs.key = (int) cur[sht_key]; shs.scale = (int) cur[sht_scale]; shs.open = pc (sht_open); shs.edge = cur[sht_edge] * 0.001; shs.depth = pc (sht_depth); for (int i = 0; i < 8; ++i) shs.interval[(size_t) i] = (int) std::lround (target[(size_t) (sht_i1 + i)].load (std::memory_order_relaxed)); }
         fade (fMute, on (tuner_on) && on (tuner_mute), snap);
 
         if (anyChanged (gate_thr, gate_att, gate_rel, gate_hold, gate_hyst, gate_range)) gs = Gate::make (cur[gate_thr], cur[gate_att], cur[gate_rel], cur[gate_hold], cur[gate_hyst], cur[gate_range], fs);
@@ -92,7 +99,7 @@ class Engine
         const auto ramp = [&] (Ramp& r, double v) { if (snap) r.reset (v); else r.to (v, kChunk); };
         ramp (gIn, dbToGain (cur[in_gain])); ramp (gAmp, dbToGain (cur[amp_out])); ramp (gCab, dbToGain (cur[cab_level])); ramp (gOut, dbToGain (cur[out_gain]) * 0.55);
         ramp (gBlend, pc (par_blend)); ramp (gWidth, pc (cab_width)); ramp (gAlign, cur[par_align] * 0.001 * fs);
-        invG += (snap ? 1 : 0.15) * ((on (par_inv) ? -1.0 : 1.0) - invG); ramp (gInv, invG); ramp (gEq, on (eq_on) ? dbToGain (cur[eq_level]) : 1.0);
+        invG += (snap ? 1 : 0.15) * ((on (par_inv) ? -1.0 : 1.0) - invG); ramp (gInv, invG); { const double m = pc (org_mix); const bool own = cur[org_route] < 0.5; orgOwn += (snap ? 1 : 0.1) * ((own ? 1 : 0) - orgOwn); ramp (gOrg, m); ramp (gOrgAmp, orgOwn); } ramp (gEq, on (eq_on) ? dbToGain (cur[eq_level]) : 1.0);
         namSlot.control(); const bool nam = on (nam_on) && namSlot.current() != nullptr; const int mode = (int) cur[nam_mode]; const double nb = pc (nam_blend);
         const double want[4] { nam && mode == 0 ? nb : 0, nam && mode == 1 ? nb : 0, nam && mode == 2 ? nb : 0, nam ? 1.0 : 0.0 }; // pedal, amp, rig, latency path
         namRun = nam; for (int i = 0; i < 4; ++i) { auto& v = namW[(size_t) i]; v = snap || std::abs (want[i] - v) < 1e-4 ? want[i] : v + 0.06 * (want[i] - v); namRun |= v > 0; ramp (rNam[(size_t) i], v); }
@@ -100,11 +107,12 @@ class Engine
         ms_ = { on (met_on) && ! offline, on (met_accent), metTempo > 0 ? metTempo : cur[met_bpm], pc (met_vol), (int) cur[met_beats] + 1, (int) cur[met_sub] + 1, (int) cur[met_sound] };
         mainCab.control(); parCab.control(); gate.publish(); chug.publish(); snap = false;
     }
-    Metronome::Set ms_; double metTempo = 0; double lastSemis = 1e9, invG = 1; std::array<double, 4> namW {}; std::array<Ramp, 4> rNam; Ramp gNamIn, gNamOut; bool namRun = false, namMatch = true, namPedal = false; float preB[kChunk] {}, namB[kChunk] {};
+    double orgOwn = 1, orgDry[kChunk] {}; Metronome::Set ms_; double metTempo = 0; double lastSemis = 1e9, invG = 1; std::array<double, 4> namW {}; std::array<Ramp, 4> rNam; Ramp gNamIn, gNamOut; bool namRun = false, namMatch = true, namPedal = false; float preB[kChunk] {}, namB[kChunk] {};
 public:
     DIMatch match; Tuner tuner; ConvolverSlot mainCab, parCab; CaptureSlot namSlot; Metronome metronome;
     std::atomic<float> inPeak { 0 }, outPeakL { 0 }, outPeakR { 0 }, limiting { 0 };
     std::atomic<bool> inClip { false }; std::atomic<double> bpm { 120 }; // host tempo, for the synced delay
+    static double shutterRate (int div, double tempo) { static const double beats[] { 1, 0.5, 1.0 / 3, 0.25, 1.0 / 6, 0.125, 0.0625 }; return clampv (tempo, 20.0, 400.0) / 60 / beats[clampv (div, 0, 6)]; } // steps per second
     static double syncedMs (int div, double tempo)
     { static const double beats[] { 4, 2, 1.5, 1, 2.0 / 3, 0.75, 0.5, 1.0 / 3, 0.25 }; return clampv (beats[clampv (div, 0, 8)] * 60000 / clampv (tempo, 20.0, 400.0), 1.0, 2500.0); }
 
@@ -114,6 +122,7 @@ public:
     float autoGainDb() const { return autoIn.current.load(); }
     void recallAutoGain (float db) { autoIn.recall.store (db); }
     float gateGain() const { return gate.gain.load(); }
+    int shutterStep() const { return fSht.was ? shutter.step.load() : -1; }
     float palmMute() const { return chug.palm.load(); }
 
     bool offline = false; // set before prepare(): bounces always use the highest oversampling
@@ -131,7 +140,7 @@ public:
         namDry.prepare (2048); namAlign.prepare (64); namAlign.len = osLat; namSlot.prepare (fs); namW = {};
         ampDry.len = cleanTap.len = osLat; dirtDry.len = dirtLat;
         for (auto* d : { &parDelay, &mainDelay, &mainDelayR }) d->prepare ((int) (0.005 * fs) + 8);
-        metronome.prepare (fs); mainCab.prepare (fs); parCab.prepare (fs); seen.fill (1e30); lastSemis = 1e9; phase = 0; snap = true; limG = 1;
+        metronome.prepare (fs); organ.prepare (fs); shutter.prepare (fs); mainCab.prepare (fs); parCab.prepare (fs); seen.fill (1e30); lastSemis = 1e9; phase = 0; snap = true; limG = 1;
         riff = TestRiff::render (fs); riffPos = 0; riffFade.reset (0); riffWas = false; capA.assign (16384, 0.0f); capB.assign (16384, 0.0f); capState = 0;
         control(); snap = true;
     }
@@ -157,6 +166,7 @@ public:
     {
         const bool follow = get (met_sync) > 0.5f; metTempo = follow ? tempo : 0; metronome.hosted = follow && playing; bpm = tempo > 0 ? tempo : get (met_bpm);
         if (metronome.hosted) metronome.locate (quarter - latency() * tempo / 60 / fs); // lines the click up with the delay-compensated guitar
+        if (playing && tempo > 0 && get (sht_sync) > 0.5f) shutter.locate ((quarter - latency() * tempo / 60 / fs) * shutterRate ((int) get (sht_div), tempo) * 60 / tempo);
     }
     void playRiff (bool on) { riffOn = on; }
     bool riffPlaying() const { return riffOn; }
@@ -206,6 +216,11 @@ public:
             { const double d = dirtDry.process (x), w = fDirt.r.next(); if (w > 0) { const double y = dirt.process (x, ds); x = d + w * (y - d); } else x = d; }
             { const double w = fPitch.r.next(); if (w > 0) x += w * (pitch.process (x, cur[pitch_mix] * 0.01, pitchLat) - x); }
 
+            {
+                const double w = fOrg.r.next(), m = gOrg.next(), own = gOrgAmp.next(), into = w * (1 - own); double a = 0, b = 0; shutter.track (x);
+                if (w > 0) { organ.process (x, a, b); x = x * (1 - into * std::max (0.0, 2 * m - 1)) + into * std::min (1.0, 2 * m) * (a + b) * 1.1; }
+                orgL[i - at] = a * 6.5 * w * own * std::min (1.0, 2 * m); orgR[i - at] = b * 6.5 * w * own * std::min (1.0, 2 * m); orgDry[i - at] = 1 - w * own * std::max (0.0, 2 * m - 1);
+            }
             preB[i - at] = (float) x;
         }
         if (namRun) { float t[kChunk]; for (int i = 0; i < len; ++i) t[i] = preB[i] * (float) gNamIn.next(); namSlot.process (t, namB, len, namMatch, namPedal); for (int i = 0; i < len; ++i) namB[i] *= (float) gNamOut.next(); }
@@ -237,6 +252,7 @@ public:
                 const double lWet = mainDelay.read (back) * ms + pd * ps, rWet = mainDelayR.read (back) * ms + pd * ps;
                 l += pw * (lWet - l); r += pw * (rWet - r);
             }
+            l = l * orgDry[i - at] + orgL[i - at]; r = r * orgDry[i - at] + orgR[i - at];
             outL[i] = (float) l; outR[i] = (float) r;
         }
         eq.process (outL + at, outR + at, len);
@@ -247,6 +263,7 @@ public:
 
             { const double w = fFlt.r.next(); if (w > 0) { double a = l, b = r; flutter.process (a, b, fs_); l += w * (a - l); r += w * (b - r); } else flutter.feed (l, r); }
             { const double w = fCho.r.next(); if (w > 0) { double a = l, b = r; chorus.process (a, b, chs); l += w * (a - l); r += w * (b - r); } else chorus.feed (l, r); }
+            { const double w = fSht.r.next(); if (w > 0) { double a = l, b = r; shutter.process (a, b, shs); l += w * (a - l); r += w * (b - r); } else shutter.feed (l, r); }
             if (! (std::isfinite (l) && std::isfinite (r))) l = r = 0; // nothing broken may enter the delay and reverb loops
             outL[i] = (float) l; outR[i] = (float) r;
         }

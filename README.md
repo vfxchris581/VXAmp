@@ -6,7 +6,7 @@ VXAmp is an independent project with its own code, circuits, presets and cabinet
 
 ## Signal chain
 
-Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → NAM → Amplifier → Thicken → Parallel Amp → Cabinet → EQ → Lo-Fi → Flutter → Chorus → Delay → Reverb → Output
+Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → NAM → Amplifier → Thicken → Parallel Amp → Cabinet → Organ → EQ → Lo-Fi → Flutter → Chorus → Shutter → Delay → Reverb → Output
 
 | Module | How it works |
 |---|---|
@@ -21,10 +21,12 @@ Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → N
 | Thicken | Sub-octave divider and compressed, saturated lows. |
 | Parallel Amp | Independent three-stage amplifier with its own cabinet, filters, offset, polarity and automatic alignment. |
 | Cabinet | Zero-latency partitioned convolution; mono and stereo WAV, AIFF and FLAC; any sample rate. |
+| Organ | A bank of 56 complex filters follows every partial and multiplies its phase, which plays nine drawbars from chords without pitch tracking. Key click, tube drive and a two-rotor rotating speaker. |
 | EQ | 16 bands from 30 Hz to 16 kHz, +/-12 dB; bit-exact when flat. |
 | Lo-Fi | Radio and telephone bands with distortion. |
 | Flutter | Pitch flutter up to a semitone, slow wow, random movement and volume flutter. |
 | Chorus | Two voices per side; the low end stays dry and centred. |
+| Shutter | Rhythmic chopping or slice repeats, locked to tempo, with an 8-step interval sequence that follows the played note and stays in the chosen key and scale. |
 | Delay | Six modes (digital, tape, analog, mod, reverse, dual), tempo sync, ping-pong, ducking, diffusion. |
 | Reverb | 16-line feedback delay network with six spaces and separate low and high decay. |
 
@@ -33,6 +35,12 @@ The tuner has strobe, needle and meter displays. The metronome has beats, subdiv
 Delay, reverb, graphic EQ, delay lines, filters and resampler (`dsp/fx`) come from the author's Nam KNoB project.
 
 The ten factory cabinets are calculated from a speaker and room model (`dsp/FactoryCabs.h`).
+
+## Foot controllers
+
+Press MIDI, choose *Assign a control*, and move the pedal or press the switch; or right-click any knob, switch or module. Control Change, notes and Program Change are supported, with switch, hold and pedal behaviour and an adjustable range. Assignments are stored for all new instances and inside each session.
+
+The app listens to every connected controller. In a DAW, VST3 receives MIDI from the host if the host sends MIDI to effects. For hosts that don't, and for the Audio Unit, select the controller on the MIDI page and VXAmp opens it directly. On Windows a controller can usually be opened by only one program at a time.
 
 ## Performance
 

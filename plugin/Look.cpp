@@ -28,6 +28,11 @@ void Look::drawRotarySlider (Graphics& g, int x, int y, int w, int h, float pos,
 }
 void Look::drawLinearSlider (Graphics& g, int x, int y, int w, int h, float pos, float, float, Slider::SliderStyle st, Slider& s)
 {
+    if (st == Slider::TwoValueHorizontal)
+    {
+        const auto r = Rectangle<int> (x, y, w, h).toFloat(); const auto at = [&] (double v) { return r.getX() + r.getWidth() * (float) s.valueToProportionOfLength (v); }; const float a = at (s.getMinValue()), b = at (s.getMaxValue()); g.setColour (col::line); g.fillRoundedRectangle (r.withSizeKeepingCentre (r.getWidth(), 4), 2); g.setColour (col::ember); g.fillRect (a, r.getCentreY() - 2, b - a, 4.0f);
+        for (float c : { a, b }) { g.setColour (col::text); g.fillEllipse (Rectangle<float> (13, 13).withCentre ({ c, r.getCentreY() })); } return;
+    }
     if (st == Slider::LinearVertical)
     {
         const auto r = Rectangle<int> (x, y, w, h).toFloat(); const float cx = r.getCentreX(), zero = r.getY() + r.getHeight() * (float) (1 - s.valueToProportionOfLength (0));

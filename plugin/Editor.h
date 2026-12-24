@@ -30,7 +30,7 @@ public:
     explicit RigView (VXProcessor&, juce::AudioProcessorEditor&); ~RigView() override;
     void paint (juce::Graphics&) override; void resized() override;
     void select (const juce::String& module); juce::String selected() const { return current; }
-    enum Page { none, presetPage, irPage, namPage, metroPage, tunerPage, settingsPage };
+    enum Page { none, presetPage, irPage, namPage, metroPage, midiPage, tunerPage, settingsPage };
     void open (Page, VXProcessor::Slot slot = VXProcessor::mainCab); void close(); Page page() const { return openPage; }
     void tick(); void setDropHint (bool b) { dropHint = b; repaint(); }
     VXProcessor& proc; juce::AudioProcessorEditor& window;
@@ -38,6 +38,6 @@ public:
 private:
     void timerCallback() override { tick(); } void step (int); void paintOverChildren (juce::Graphics&) override;
     struct Tile; struct AmpFace; struct Panel; struct Meter; juce::OwnedArray<Tile> tiles; std::unique_ptr<AmpFace> face; std::unique_ptr<Panel> panel; std::unique_ptr<Meter> inMeter, outMeter;
-    juce::TextButton prev { "<" }, next { ">" }, preset, save { "Save" }, a { "A" }, b { "B" }, copy { "A > B" }, cleanse { "Cleanse" }, tuner { "Tuner" }, metro { "Metronome" }, riff { "Test riff" }, settings { "Settings" }; StarButton fav;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> cleanseAtt; std::unique_ptr<juce::Component> overlay; juce::String current { "Gate" }; Page openPage = none; bool dropHint = false;
+    juce::TextButton prev { "<" }, next { ">" }, preset, save { "Save" }, a { "A" }, b { "B" }, copy { "A > B" }, cleanse { "Cleanse" }, tuner { "Tuner" }, metro { "Metronome" }, midiB { "MIDI" }, riff { "Test riff" }, settings { "Settings" }; StarButton fav;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> cleanseAtt; std::unique_ptr<juce::Component> overlay; juce::String current { "Gate" }; Page openPage = none; bool dropHint = false; int midiScan = 0;
 };

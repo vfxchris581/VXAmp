@@ -77,6 +77,23 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(cab_lc,    "Cabinet", "Low Cut", 20, 300, 60, 80, "Hz", "Removes rumble after the cabinet.") \
  F(cab_hc,    "Cabinet", "High Cut", 2500, 20000, 11000, 8000, "Hz", "Removes fizz after the cabinet.") \
  F(cab_width, "Cabinet", "Width", 0, 200, 100, 100, "%", "Stereo width. Only affects stereo impulse responses.") \
+ T(org_on,    "Organ", "Organ", 0, "Turns your playing into a drawbar organ with a rotating speaker. Chords work.") \
+ F(org_b1,    "Organ", "16'", 0, 8, 6, 4, "", "Sub octave.") \
+ F(org_b2,    "Organ", "5 1/3'", 0, 8, 4, 4, "", "Fifth above the note.") \
+ F(org_b3,    "Organ", "8'", 0, 8, 8, 4, "", "The note you play.") \
+ F(org_b4,    "Organ", "4'", 0, 8, 5, 4, "", "One octave up.") \
+ F(org_b5,    "Organ", "2 2/3'", 0, 8, 0, 4, "", "Octave and a fifth up.") \
+ F(org_b6,    "Organ", "2'", 0, 8, 3, 4, "", "Two octaves up.") \
+ F(org_b7,    "Organ", "1 3/5'", 0, 8, 0, 4, "", "Two octaves and a third up.") \
+ F(org_b8,    "Organ", "1 1/3'", 0, 8, 0, 4, "", "Two octaves and a fifth up.") \
+ F(org_b9,    "Organ", "1'", 0, 8, 2, 4, "", "Three octaves up.") \
+ F(org_click, "Organ", "Click", 0, 100, 30, 50, "%", "Key click at the start of each note.") \
+ F(org_att,   "Organ", "Attack", 1, 300, 8, 40, "ms", "How fast the organ speaks. Slow settings swell in.") \
+ F(org_sus,   "Organ", "Sustain", 0, 100, 65, 50, "%", "Evens out the string's decay so notes hold like keys.") \
+ F(org_drive, "Organ", "Drive", 0, 100, 25, 50, "%", "Overdrive of the organ's tube cabinet.") \
+ F(org_mix,   "Organ", "Mix", 0, 100, 60, 50, "%", "From guitar only to organ only.") \
+ C(org_rot,   "Organ", "Rotary", 1, "Off|Slow|Fast", "Speed of the rotating speaker. It takes a moment to speed up and slow down.") \
+ C(org_route, "Organ", "Plays Through", 0, "Own speaker|Guitar amp", "Own speaker keeps the organ clean beside the guitar. Guitar amp feeds it into the amplifier.") \
  T(eq_on,     "EQ", "EQ", 0, "16-band graphic equaliser after the cabinet.") \
  F(eq_b01,   "EQ", "30 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 30 Hz.") \
  F(eq_b02,   "EQ", "45 Hz", -12, 12, 0, 0, "dB", "Boost or cut around 45 Hz.") \
@@ -114,6 +131,27 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(cho_tone,  "Chorus", "Tone", 1000, 16000, 8000, 5000, "Hz", "Brightness of the chorus voices.") \
  F(cho_width, "Chorus", "Width", 0, 100, 100, 50, "%", "Spreads the voices left and right.") \
  F(cho_blend, "Chorus", "Blend", 0, 100, 50, 50, "%", "Level of the chorus voices.") \
+ T(sht_on,    "Shutter", "Shutter", 0, "Chops the sound in rhythm, or grabs a slice and repeats it.") \
+ F(sht_i1,    "Shutter", "1", -24, 24, 0, 0, "st", "Interval played on step 1. Key and Scale keep it in tune.") \
+ F(sht_i2,    "Shutter", "2", -24, 24, 0, 0, "st", "Interval played on step 2. Key and Scale keep it in tune.") \
+ F(sht_i3,    "Shutter", "3", -24, 24, 0, 0, "st", "Interval played on step 3. Key and Scale keep it in tune.") \
+ F(sht_i4,    "Shutter", "4", -24, 24, 0, 0, "st", "Interval played on step 4. Key and Scale keep it in tune.") \
+ F(sht_i5,    "Shutter", "5", -24, 24, 0, 0, "st", "Interval played on step 5. Key and Scale keep it in tune.") \
+ F(sht_i6,    "Shutter", "6", -24, 24, 0, 0, "st", "Interval played on step 6. Key and Scale keep it in tune.") \
+ F(sht_i7,    "Shutter", "7", -24, 24, 0, 0, "st", "Interval played on step 7. Key and Scale keep it in tune.") \
+ F(sht_i8,    "Shutter", "8", -24, 24, 0, 0, "st", "Interval played on step 8. Key and Scale keep it in tune.") \
+ F(sht_steps, "Shutter", "Steps", 1, 8, 8, 4, "", "Length of the interval sequence.") \
+ F(sht_rate,  "Shutter", "Rate", 1, 40, 8, 9, "Hz", "Speed of the shutter when Tempo Sync is off.") \
+ F(sht_open,  "Shutter", "Open", 5, 100, 50, 50, "%", "How long the shutter stays open in each step.") \
+ F(sht_edge,  "Shutter", "Smooth", 0.3, 40, 2, 5, "ms", "Softens the edges, from hard chop to tremolo.") \
+ F(sht_depth, "Shutter", "Depth", 0, 100, 100, 50, "%", "How far the shutter closes.") \
+ F(sht_rep,   "Shutter", "Repeats", 2, 16, 4, 5, "", "Repeat mode: how often a slice plays before a new one is grabbed.") \
+ C(sht_mode,  "Shutter", "Mode", 0, "Chop|Repeat", "Chop cuts the live sound. Repeat grabs a slice and stutters it.") \
+ T(sht_sync,  "Shutter", "Tempo Sync", 1, "Locks the shutter to the tempo of the host or the metronome.") \
+ C(sht_div,   "Shutter", "Note", 3, "1/4|1/8|1/8T|1/16|1/16T|1/32|1/64", "Length of one step with Tempo Sync.") \
+ C(sht_pat,   "Shutter", "Pattern", 0, "Steady|Gallop|Offbeat|Three-Three-Two|Syncopated|Breakdown", "Which steps open.") \
+ C(sht_key,   "Shutter", "Key", 4, "C|C#|D|D#|E|F|F#|G|G#|A|A#|B", "Key the intervals stay in.") \
+ C(sht_scale, "Shutter", "Scale", 0, "Chromatic|Major|Minor|Harmonic Minor|Phrygian|Phrygian Dominant|Locrian|Dorian|Minor Pentatonic|Diminished", "Chromatic plays the exact intervals. A scale moves them to the nearest note in key, following what you play.") \
  T(dly_on,    "Delay", "Delay", 0, "Studio delay with six characters. Repeats ring out when you switch it off.") \
  C(dly_mode,  "Delay", "Mode", 0, "Digital|Tape|Analog|Mod|Reverse|Dual", "Character of the repeats.") \
  T(dly_sync,  "Delay", "Tempo Sync", 0, "Takes the time from the host tempo and the note value.") \
