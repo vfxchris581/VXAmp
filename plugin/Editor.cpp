@@ -315,7 +315,7 @@ void RigView::open (Page pg, VXProcessor::Slot s)
     const auto tune = [this] (bool on) { auto* q = proc.apvts.getParameter ("tuner_on"); if ((q->getValue() > 0.5f) != on) { q->beginChangeGesture(); q->setValueNotifyingHost (on ? 1.0f : 0.0f); q->endChangeGesture(); } };
     overlay.reset(); openPage = pg; tune (pg == tunerPage); if (pg == none) { repaint(); return; }
     std::unique_ptr<::Page> o; if (pg == presetPage) o = std::make_unique<PresetPageC> (proc, false); else if (pg == irPage) o = std::make_unique<IRPageC> (proc, s); else if (pg == tunerPage) o = std::make_unique<TunerPageC> (proc); else o = std::make_unique<SettingsPageC> (proc, window, tooltipsChanged);
-    o->onClose = [this] { MessageManager::callAsync ([w = SafePointer<RigView> (this)] { if (w) w->close(); }); }; o->tick(); overlay = std::move (o); addAndMakeVisible (*overlay); resized();
+    const SafePointer<RigView> self (this); o->onClose = [self] { MessageManager::callAsync ([self] { if (self) self->close(); }); }; o->tick(); overlay = std::move (o); addAndMakeVisible (*overlay); resized();
 }
 void RigView::close() { open (none); }
 void RigView::tick()
