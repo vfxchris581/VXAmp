@@ -43,6 +43,9 @@ public:
     juce::String namPath (int u) const { const juce::ScopedLock l (irLock); return nams[(size_t) u].source; } juce::String namError (int u) const { const juce::ScopedLock l (irLock); return nams[(size_t) u].error; }
     vx::NamFile::Info namInfo (int u) const { const juce::ScopedLock l (irLock); return nams[(size_t) u].file.info; } bool hasNam (int u) const { const juce::ScopedLock l (irLock); return nams[(size_t) u].file.isLoaded(); }
 
+    /** Order of the movable modules as text, e.g. "Gate|Chug|...". Reading tolerates names missing from older files. */
+    static juce::String orderText (const vx::ChainOrder&); static vx::ChainOrder orderFrom (const juce::String&);
+
     /** Sound settings only, as stored in presets. */
     juce::ValueTree getSound() const; void setSound (const juce::ValueTree&);
     static bool isPresetParam (int p);

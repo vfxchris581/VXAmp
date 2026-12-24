@@ -61,7 +61,8 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(nam3_in,    "NAM 3", "Input", -24, 24, 0, 0, "dB", "Level into the capture: more means more gain.") \
  F(nam3_out,   "NAM 3", "Output", -24, 24, 0, 0, "dB", "Level after the capture.") \
  F(nam3_blend, "NAM 3", "Blend", 0, 100, 100, 50, "%", "Capture against the signal it replaces. In Amp mode that is the VX amp, so you can mix both.") \
- T(amp_on,    "Amplifier", "Amplifier", 1, "Five-stage high-gain amplifier.") \
+ T(amp_on,    "Amplifier", "Amplifier", 1, "High-gain tube amplifier. Nine models.") \
+ C(amp_model, "Amplifier", "Model", 0, "VX Modern|Overlord|Guillotine|Monarch|Tar Pit|Warhead|Black Ice|Colossus|Classic", "Amplifier circuit. Every model has its own gain stages, tone stack and power amp.") \
  F(amp_drive, "Amplifier", "Drive", 0, 10, 5.5, 5, "", "Preamp gain between the first and second stage.") \
  F(amp_low,   "Amplifier", "Low", 0, 10, 5, 5, "", "Bass control of the tone stack.") \
  F(amp_mid,   "Amplifier", "Mid", 0, 10, 5.5, 5, "", "Middle control of the tone stack.") \
@@ -75,6 +76,7 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(thk_freq,  "Thicken", "Frequency", 50, 300, 130, 130, "Hz", "Top of the range that is thickened.") \
  F(thk_blend, "Thicken", "Blend", 0, 100, 50, 50, "%", "How much of it is added to the amp.") \
  T(par_on,    "Parallel Amp", "Parallel Amp", 0, "Second amplifier with its own cabinet, mixed beside the main one.") \
+ C(par_model, "Parallel Amp", "Model", 8, "VX Modern|Overlord|Guillotine|Monarch|Tar Pit|Warhead|Black Ice|Colossus|Classic", "Circuit of the second amplifier.") \
  F(par_gain,  "Parallel Amp", "Gain", 0, 10, 5, 5, "", "Gain of the second amplifier.") \
  F(par_low,   "Parallel Amp", "Low", 0, 10, 3, 5, "", "Bass of the second amplifier.") \
  F(par_mid,   "Parallel Amp", "Mid", 0, 10, 7, 5, "", "Middle of the second amplifier.") \
@@ -147,27 +149,28 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  F(cho_tone,  "Chorus", "Tone", 1000, 16000, 8000, 5000, "Hz", "Brightness of the chorus voices.") \
  F(cho_width, "Chorus", "Width", 0, 100, 100, 50, "%", "Spreads the voices left and right.") \
  F(cho_blend, "Chorus", "Blend", 0, 100, 50, 50, "%", "Level of the chorus voices.") \
- T(sht_on,    "Shutter", "Shutter", 0, "Chops the sound in rhythm, or grabs a slice and repeats it.") \
- F(sht_i1,    "Shutter", "1", -24, 24, 0, 0, "st", "Interval played on step 1. Key and Scale keep it in tune.") \
- F(sht_i2,    "Shutter", "2", -24, 24, 0, 0, "st", "Interval played on step 2. Key and Scale keep it in tune.") \
- F(sht_i3,    "Shutter", "3", -24, 24, 0, 0, "st", "Interval played on step 3. Key and Scale keep it in tune.") \
- F(sht_i4,    "Shutter", "4", -24, 24, 0, 0, "st", "Interval played on step 4. Key and Scale keep it in tune.") \
- F(sht_i5,    "Shutter", "5", -24, 24, 0, 0, "st", "Interval played on step 5. Key and Scale keep it in tune.") \
- F(sht_i6,    "Shutter", "6", -24, 24, 0, 0, "st", "Interval played on step 6. Key and Scale keep it in tune.") \
- F(sht_i7,    "Shutter", "7", -24, 24, 0, 0, "st", "Interval played on step 7. Key and Scale keep it in tune.") \
- F(sht_i8,    "Shutter", "8", -24, 24, 0, 0, "st", "Interval played on step 8. Key and Scale keep it in tune.") \
- F(sht_steps, "Shutter", "Steps", 1, 8, 8, 4, "", "Length of the interval sequence.") \
- F(sht_rate,  "Shutter", "Rate", 1, 40, 8, 9, "Hz", "Speed of the shutter when Tempo Sync is off.") \
- F(sht_open,  "Shutter", "Open", 5, 100, 50, 50, "%", "How long the shutter stays open in each step.") \
- F(sht_edge,  "Shutter", "Smooth", 0.3, 40, 2, 5, "ms", "Softens the edges, from hard chop to tremolo.") \
- F(sht_depth, "Shutter", "Depth", 0, 100, 100, 50, "%", "How far the shutter closes.") \
- F(sht_rep,   "Shutter", "Repeats", 2, 16, 4, 5, "", "Repeat mode: how often a slice plays before a new one is grabbed.") \
- C(sht_mode,  "Shutter", "Mode", 0, "Chop|Repeat", "Chop cuts the live sound. Repeat grabs a slice and stutters it.") \
- T(sht_sync,  "Shutter", "Tempo Sync", 1, "Locks the shutter to the tempo of the host or the metronome.") \
- C(sht_div,   "Shutter", "Note", 3, "1/4|1/8|1/8T|1/16|1/16T|1/32|1/64", "Length of one step with Tempo Sync.") \
- C(sht_pat,   "Shutter", "Pattern", 0, "Steady|Gallop|Offbeat|Three-Three-Two|Syncopated|Breakdown", "Which steps open.") \
- C(sht_key,   "Shutter", "Key", 4, "C|C#|D|D#|E|F|F#|G|G#|A|A#|B", "Key the intervals stay in.") \
- C(sht_scale, "Shutter", "Scale", 0, "Chromatic|Major|Minor|Harmonic Minor|Phrygian|Phrygian Dominant|Locrian|Dorian|Minor Pentatonic|Diminished", "Chromatic plays the exact intervals. A scale moves them to the nearest note in key, following what you play.") \
+ T(sht_on,    "Stutter-Shutter", "Stutter-Shutter", 0, "Chops the sound in rhythm, or grabs a slice and repeats it.") \
+ F(sht_i1,    "Stutter-Shutter", "1", -24, 24, 0, 0, "st", "Interval played on step 1. Key and Scale keep it in tune.") \
+ F(sht_i2,    "Stutter-Shutter", "2", -24, 24, 0, 0, "st", "Interval played on step 2. Key and Scale keep it in tune.") \
+ F(sht_i3,    "Stutter-Shutter", "3", -24, 24, 0, 0, "st", "Interval played on step 3. Key and Scale keep it in tune.") \
+ F(sht_i4,    "Stutter-Shutter", "4", -24, 24, 0, 0, "st", "Interval played on step 4. Key and Scale keep it in tune.") \
+ F(sht_i5,    "Stutter-Shutter", "5", -24, 24, 0, 0, "st", "Interval played on step 5. Key and Scale keep it in tune.") \
+ F(sht_i6,    "Stutter-Shutter", "6", -24, 24, 0, 0, "st", "Interval played on step 6. Key and Scale keep it in tune.") \
+ F(sht_i7,    "Stutter-Shutter", "7", -24, 24, 0, 0, "st", "Interval played on step 7. Key and Scale keep it in tune.") \
+ F(sht_i8,    "Stutter-Shutter", "8", -24, 24, 0, 0, "st", "Interval played on step 8. Key and Scale keep it in tune.") \
+ F(sht_steps, "Stutter-Shutter", "Steps", 1, 8, 8, 4, "", "Length of the interval sequence.") \
+ F(sht_rate,  "Stutter-Shutter", "Rate", 1, 40, 8, 9, "Hz", "Speed of the shutter when Tempo Sync is off.") \
+ F(sht_open,  "Stutter-Shutter", "Open", 5, 100, 50, 50, "%", "How long the shutter stays open in each step.") \
+ F(sht_edge,  "Stutter-Shutter", "Smooth", 0.3, 40, 2, 5, "ms", "Softens the edges, from hard chop to tremolo.") \
+ F(sht_depth, "Stutter-Shutter", "Depth", 0, 100, 100, 50, "%", "How far the shutter closes.") \
+ F(sht_mix,   "Stutter-Shutter", "Mix", 0, 100, 100, 50, "%", "0% is your original amp signal, 100% only the stutter. In between you hear both.") \
+ F(sht_rep,   "Stutter-Shutter", "Repeats", 2, 16, 4, 5, "", "Repeat mode: how often a slice plays before a new one is grabbed.") \
+ C(sht_mode,  "Stutter-Shutter", "Mode", 0, "Chop|Repeat", "Chop cuts the live sound. Repeat grabs a slice and stutters it.") \
+ T(sht_sync,  "Stutter-Shutter", "Tempo Sync", 1, "Locks the shutter to the tempo of the host or the metronome.") \
+ C(sht_div,   "Stutter-Shutter", "Note", 3, "1/4|1/8|1/8T|1/16|1/16T|1/32|1/64", "Length of one step with Tempo Sync.") \
+ C(sht_pat,   "Stutter-Shutter", "Pattern", 0, "Steady|Gallop|Offbeat|Three-Three-Two|Syncopated|Breakdown", "Which steps open.") \
+ C(sht_key,   "Stutter-Shutter", "Key", 4, "C|C#|D|D#|E|F|F#|G|G#|A|A#|B", "Key the intervals stay in.") \
+ C(sht_scale, "Stutter-Shutter", "Scale", 0, "Chromatic|Major|Minor|Harmonic Minor|Phrygian|Phrygian Dominant|Locrian|Dorian|Minor Pentatonic|Diminished", "Chromatic plays the exact intervals. A scale moves them to the nearest note in key, following what you play.") \
  T(dly_on,    "Delay", "Delay", 0, "Studio delay with six characters. Repeats ring out when you switch it off.") \
  C(dly_mode,  "Delay", "Mode", 0, "Digital|Tape|Analog|Mod|Reverse|Dual", "Character of the repeats.") \
  T(dly_sync,  "Delay", "Tempo Sync", 0, "Takes the time from the host tempo and the note value.") \

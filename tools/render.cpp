@@ -24,7 +24,7 @@ int main (int argc, char** argv)
         else { bool ok = false; for (int p = 0; p < kNumParams; ++p) if (k == kParams[p].id) { e.set (p, (float) std::atof (v.c_str())); ok = true; } if (! ok) { std::printf ("unknown %s\n", k.c_str()); return 1; } }
     }
     e.prepare (fs);
-    e.mainCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[(size_t) cab]), fs)));
+    e.giveCab (conditionImpulse (makeFactoryCab (factoryCabs()[(size_t) cab]), fs));
     e.parCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[(size_t) pcab]), fs)));
     for (auto& q : late) if (auto c = q.second->make (fs)) e.namSlots[(size_t) q.first].give (std::move (c));
     if (auto c = nam.make (fs)) { std::printf ("%s: in %.3f out %.3f, %d samples\n", nam.info.architecture.c_str(), c->rmsIn, c->rmsOut, c->latency); e.namSlots[0].give (std::move (c)); }

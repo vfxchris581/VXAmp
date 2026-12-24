@@ -83,17 +83,24 @@ public:
         cache.emplace_back (s, std::make_shared<const StageTable> (s)); return cache.back().second;
     }
 private:
-    static double plate (double vgk, double vk, const StageSpec& s) // load line
+    /** Root of a falling function: secant steps from a nearby guess, kept inside the bracket. */
+    template <class F> static double root (const F& f, double a, double b, double guess)
     {
-        double a = 0, b = s.bPlus / s.rPlate;
-        for (int k = 0; k < 50; ++k) { const double m = (a + b) / 2; (triodeCurrent (vgk, s.bPlus - m * s.rPlate - vk) > m ? a : b) = m; }
-        return a;
+        double x0 = clampv (guess, a, b), f0 = f (x0); if (f0 == 0) return x0; (f0 > 0 ? a : b) = x0; double x1 = clampv (x0 + 0.3 * f0, a, b);
+        for (int k = 0; k < 60; ++k)
+        {
+            const double f1 = f (x1); if (std::abs (f1) < 1e-15) return x1; (f1 > 0 ? a : b) = x1; if (b - a < 1e-16) return x1;
+            double x = f1 != f0 ? x1 - f1 * (x1 - x0) / (f1 - f0) : a; if (! (x > a && x < b)) x = 0.5 * (a + b); x0 = x1; f0 = f1; x1 = x;
+        }
+        return x1;
     }
-    static double plateFollowing (double vgk, const StageSpec& s) // same, with the cathode voltage moving along
+    double neighbour = 0; // plate current of the neighbouring point
+    double plate (double vgk, double vk, const StageSpec& s) // load line
+    { return neighbour = root ([&] (double m) { return triodeCurrent (vgk, s.bPlus - m * s.rPlate - vk) - m; }, 0, s.bPlus / s.rPlate, neighbour); }
+    double plateFollowing (double vgk, const StageSpec& s) // same, with the cathode voltage moving along
     {
-        const double vg = gridCurrent (vgk) * s.rCathode; double a = 0, b = s.bPlus / (s.rPlate + s.rCathode);
-        for (int k = 0; k < 40; ++k) { const double m = (a + b) / 2; (triodeCurrent (vgk, s.bPlus - m * (s.rPlate + s.rCathode) - vg) > m ? a : b) = m; }
-        return a;
+        const double vg = gridCurrent (vgk) * s.rCathode;
+        return neighbour = root ([&] (double m) { return triodeCurrent (vgk, s.bPlus - m * (s.rPlate + s.rCathode) - vg) - m; }, 0, s.bPlus / (s.rPlate + s.rCathode), neighbour);
     }
     static double grid (double e, double rth)
     {
@@ -184,16 +191,19 @@ public:
     void reset() { z[0] = z[1] = z[2] = 0; }
 };
 
+/** Character of a power amp and its output transformer. */
+struct PowerVoice { double lowCut = 0.68, feedback = 26, sag = 0.20, recover = 0.09, resHz = 88, resDb = 5.5, topHz = 2600, topDb = 3.0, edgeHz = 13500, presHz = 1500; };
+
 /** Push-pull power stage: phase-inverter clipping, class AB pairs, supply sag, feedback loop and reactive load. */
 class PowerAmp
 {
     static constexpr int N = 2048; static constexpr double R = 80; // drive volts either side
     std::vector<double> pair; // push-pull transfer, normalised to supply = 1
     double sag = 1, sagUp = 0, sagDn = 0, fb = 0, presGain = 0, y1 = 0;
-    OnePole inHp, presLp, resLp, otLp; Biquad resonance, topLift; Follower load;
+    OnePole inHp, presLp, resLp, otLp; Biquad resonance, topLift; Follower load; PowerVoice pv;
     static double tube (double v) { const double s = v / 3.2; return std::pow (3.2 * (s > 30 ? s : std::log1p (std::exp (s))), 1.35); }
 public:
-    PowerAmp()
+    explicit PowerAmp (const PowerVoice& v = {}) : pv (v)
     {
         pair.resize (N + 2);
         for (int n = 0; n < N + 2; ++n)
@@ -205,9 +215,9 @@ public:
     }
     void prepare (double fs)
     {
-        sagDn = tauCoef (0.012, fs); sagUp = tauCoef (0.09, fs);
-        inHp.set (18, fs); presLp.set (1500, fs); resLp.set (95, fs); otLp.set (13500, fs);
-        resonance.peak (88, 0.9, 5.5, fs); topLift.shelf (2600, 3.0, true, fs); load.set (0.004, 0.06, fs); reset();
+        sagDn = tauCoef (0.012, fs); sagUp = tauCoef (pv.recover, fs);
+        inHp.set (18, fs); presLp.set (pv.presHz, fs); resLp.set (95, fs); otLp.set (pv.edgeHz, fs);
+        resonance.peak (pv.resHz, 0.9, pv.resDb, fs); topLift.shelf (pv.topHz, pv.topDb, true, fs); load.set (0.004, 0.06, fs); reset();
     }
     void setPresence (double p) { presGain = p; }
     void reset() { sag = 1; y1 = 0; for (auto* o : { &inHp, &presLp, &resLp, &otLp }) o->reset(); resonance.reset(); topLift.reset(); load.reset(); }
@@ -215,13 +225,13 @@ public:
     {
         // Feedback: presence removes highs from the loop, a fixed depth network removes lows.
         const double low = resLp.lp (y1), high = presLp.hp (y1);
-        const double back = y1 - 0.68 * low - presGain * high;
-        double v = inHp.hp (x) - 26.0 * back;
+        const double back = y1 - pv.lowCut * low - presGain * high;
+        double v = inHp.hp (x) - pv.feedback * back;
         v = 62 * std::tanh (v * 1.25 / 62); // phase inverter runs out of swing
         const double p = clampv ((v / sag + R) * (N / (2 * R)), 0.0, (double) N); const int n = (int) p;
         const double f = p - n, a = pair[(size_t) std::max (0, n - 1)], b = pair[(size_t) n], c = pair[(size_t) n + 1], d = pair[(size_t) std::min (N + 1, n + 2)];
         double y = (((0.5 * (d - a) + 1.5 * (b - c)) * f + a - 2.5 * b + 2 * c - 0.5 * d) * f + 0.5 * (c - a)) * f + b; y *= sag;
-        const double target = 1 - 0.20 * std::min (1.0, load.process (y) * 1.3);
+        const double target = 1 - pv.sag * std::min (1.0, load.process (y) * 1.3);
         sag += (target < sag ? sagDn : sagUp) * (target - sag);
         y1 = otLp.lp (y);
         return topLift.process (resonance.process (y1));
@@ -232,6 +242,7 @@ struct AmpVoice
 {
     std::vector<StageSpec> pre; std::vector<double> scale; // scale[i]: divider in front of stage i
     ToneStack::Parts stack; double brightHz, brightAmount, tightHz, followerClip, powerDrive, makeup, driveLo, driveHi;
+    PowerVoice power {}; double midHz = 0, midQ = 0.7, midDb = 0; // voicing between preamp and power amp, 0 Hz: none
 };
 
 /** Complete amplifier: gain stages, follower, tone stack and power amp. Runs inside an oversampler. */
@@ -239,7 +250,7 @@ class Amp
 {
 public:
     struct Controls { double drive = 0.6, low = 0.5, mid = 0.5, high = 0.5, presence = 0.5; };
-    explicit Amp (const AmpVoice& v) : voice (v) { for (auto& s : v.pre) stages.emplace_back (s); }
+    explicit Amp (const AmpVoice& v) : voice (v), power (v.power) { for (auto& s : v.pre) stages.emplace_back (s); }
 
     /** Five-stage modern high-gain circuit with a cold-biased clipper. Values are original to this project. */
     static AmpVoice modern()
@@ -262,14 +273,66 @@ public:
                  { 250e3, 1e6, 25e3, 33e3, 470e-12, 22e-9, 22e-9 }, 1200, 0.5, 70, 140, 0.40, 0.75, 0.020, 2.0 };
     }
 
+    // The models below are original circuits as well, each drawn for one job. They don't copy a particular product.
+    /** Mid-forward grind with a big, tight low end. */
+    static AmpVoice overlord()
+    {
+        return { { { 100e3, 1.5e3, 1e-6, 34e3, 1e6, 22e-9, 110e-12, 300 }, { 100e3, 1.5e3, 0.68e-6, 220e3, 680e3, 3.3e-9, 120e-12, 310 }, { 100e3, 39e3, 0, 270e3, 470e3, 4.7e-9, 150e-12, 310 },
+                   { 150e3, 1.8e3, 1e-6, 220e3, 470e3, 6.8e-9, 140e-12, 320 }, { 100e3, 1.8e3, 0, 330e3, 470e3, 10e-9, 120e-12, 330 } }, { 1.0, 1.0, 1.0, 0.9, 0.55 },
+                 { 250e3, 1e6, 25e3, 47e3, 390e-12, 22e-9, 22e-9 }, 1200, 0.5, 120, 110, 0.34, 0.70, 0.008, 1.2, { 0.75, 22, 0.14, 0.07, 102, 7.0, 3000, 1.0, 11000, 1300 }, 640, 0.75, 7.5 };
+    }
+    /** Fast and dry: hardly any sag, lows cut before the gain, bite around 2 kHz. */
+    static AmpVoice guillotine()
+    {
+        return { { { 100e3, 2.7e3, 0.47e-6, 34e3, 1e6, 4.7e-9, 110e-12, 300 }, { 100e3, 2.2e3, 0.33e-6, 180e3, 680e3, 1e-9, 110e-12, 310 }, { 100e3, 27e3, 0, 220e3, 470e3, 1.5e-9, 160e-12, 310 },
+                   { 150e3, 2.2e3, 0.47e-6, 270e3, 390e3, 2.2e-9, 150e-12, 330 }, { 100e3, 3.3e3, 0, 330e3, 330e3, 4.7e-9, 110e-12, 340 } }, { 1.0, 1.0, 0.9, 0.7, 0.55 },
+                 { 250e3, 1e6, 50e3, 56e3, 330e-12, 22e-9, 15e-9 }, 1800, 0.7, 260, 130, 0.24, 0.91, 0.007, 1.0, { 0.55, 34, 0.05, 0.04, 118, 6.0, 3200, 2.0, 14500, 1800 }, 1900, 0.9, 5.0 };
+    }
+    /** Huge and loose: deep lows, scooped mids, a supply that gives way under chords. */
+    static AmpVoice monarch()
+    {
+        return { { { 220e3, 1.8e3, 1e-6, 34e3, 1e6, 22e-9, 110e-12, 320 }, { 100e3, 1.8e3, 1e-6, 220e3, 680e3, 6.8e-9, 120e-12, 320 }, { 100e3, 39e3, 0, 330e3, 470e3, 6.8e-9, 130e-12, 320 },
+                   { 220e3, 1.8e3, 1e-6, 470e3, 330e3, 4.7e-9, 120e-12, 320 } }, { 1.0, 1.0, 1.0, 0.8 },
+                 { 250e3, 1e6, 25e3, 47e3, 500e-12, 20e-9, 20e-9 }, 1600, 0.9, 48, 120, 0.42, 0.85, 0.008, 1.0, { 0.80, 24, 0.32, 0.14, 76, 8.5, 2200, 4.5, 12500, 1100 }, 640, 0.5, -8.0 };
+    }
+    /** Doom and sludge: slow, dark, saturated down to the lowest string. */
+    static AmpVoice tarPit()
+    {
+        return { { { 100e3, 1.5e3, 2.2e-6, 34e3, 1e6, 22e-9, 180e-12, 280 }, { 100e3, 1.5e3, 2.2e-6, 330e3, 470e3, 6.8e-9, 250e-12, 280 }, { 100e3, 1.8e3, 0, 330e3, 470e3, 10e-9, 220e-12, 270 },
+                   { 100e3, 1.5e3, 2.2e-6, 470e3, 330e3, 6.8e-9, 200e-12, 270 } }, { 1.0, 1.0, 0.7, 0.45 },
+                 { 250e3, 1e6, 25e3, 56e3, 250e-12, 47e-9, 22e-9 }, 900, 0.2, 28, 90, 0.55, 0.70, 0.004, 0.9, { 0.9, 26, 0.36, 0.20, 66, 8.0, 1700, -3.0, 6000, 900 }, 340, 0.6, 5.0 };
+    }
+    /** Hot-rodded British type: barking upper mids for thrash. */
+    static AmpVoice warhead()
+    {
+        return { { { 100e3, 2.7e3, 0.68e-6, 34e3, 1e6, 22e-9, 110e-12, 290 }, { 100e3, 1.2e3, 0.68e-6, 270e3, 680e3, 3.3e-9, 100e-12, 290 }, { 100e3, 10e3, 0, 270e3, 470e3, 4.7e-9, 100e-12, 290 },
+                   { 100e3, 1.5e3, 0.68e-6, 470e3, 470e3, 4.7e-9, 90e-12, 300 } }, { 1.0, 1.0, 0.85, 0.55 },
+                 { 220e3, 1e6, 22e3, 33e3, 470e-12, 22e-9, 22e-9 }, 1000, 0.9, 85, 130, 0.38, 0.54, 0.010, 1.4, { 0.5, 24, 0.22, 0.08, 104, 3.5, 2800, 4.0, 13500, 1700 }, 1250, 0.8, 7.0 };
+    }
+    /** Cold and scooped: icy top, hollow middle, hard edges. */
+    static AmpVoice blackIce()
+    {
+        return { { { 100e3, 3.3e3, 0.22e-6, 34e3, 1e6, 10e-9, 90e-12, 300 }, { 100e3, 4.7e3, 0.22e-6, 180e3, 820e3, 2.2e-9, 100e-12, 300 }, { 100e3, 47e3, 0, 220e3, 560e3, 3.3e-9, 160e-12, 300 },
+                   { 220e3, 2.7e3, 0.47e-6, 270e3, 470e3, 3.3e-9, 140e-12, 320 }, { 100e3, 6.8e3, 0, 330e3, 330e3, 6.8e-9, 110e-12, 330 } }, { 1.0, 1.0, 1.0, 0.8, 0.7 },
+                 { 250e3, 1e6, 10e3, 68e3, 390e-12, 33e-9, 22e-9 }, 2200, 1.0, 150, 120, 0.36, 1.62, 0.010, 1.1, { 0.4, 30, 0.10, 0.05, 92, 4.0, 3400, 6.0, 16000, 2200 }, 520, 0.45, -8.0 };
+    }
+    /** Dense low mids and a smooth top: a wall of rhythm guitar. */
+    static AmpVoice colossus()
+    {
+        return { { { 100e3, 1.8e3, 1e-6, 34e3, 1e6, 22e-9, 120e-12, 310 }, { 150e3, 1.8e3, 0.68e-6, 180e3, 820e3, 4.7e-9, 160e-12, 320 }, { 100e3, 22e3, 0, 220e3, 560e3, 6.8e-9, 190e-12, 320 },
+                   { 220e3, 1.5e3, 2.2e-6, 270e3, 390e3, 10e-9, 180e-12, 330 }, { 100e3, 2.2e3, 0, 330e3, 330e3, 22e-9, 170e-12, 330 } }, { 1.0, 1.0, 0.9, 0.75, 0.60 },
+                 { 250e3, 1e6, 50e3, 82e3, 330e-12, 47e-9, 22e-9 }, 1400, 0.4, 78, 105, 0.32, 1.11, 0.006, 1.0, { 0.72, 28, 0.12, 0.10, 84, 5.0, 2400, -2.5, 8500, 1200 }, 260, 0.5, 6.0 };
+    }
+
     void prepare (double sampleRate)
     {
         fs = sampleRate; for (auto& s : stages) s.prepare (fs);
-        bright.set (voice.brightHz, fs); tight.set (voice.tightHz, fs); plateNode.set (22000, fs); power.prepare (fs); set (ctl, true);
+        bright.set (voice.brightHz, fs); tight.set (voice.tightHz, fs); plateNode.set (22000, fs); if (voice.midHz > 0) mids.peak (voice.midHz, voice.midQ, voice.midDb, fs); power.prepare (fs); set (ctl, true);
     }
-    void reset() { for (auto& s : stages) s.reset(); stack.reset(); power.reset(); bright.reset(); tight.reset(); plateNode.reset(); }
+    void reset() { for (auto& s : stages) s.reset(); stack.reset(); power.reset(); bright.reset(); tight.reset(); plateNode.reset(); mids.reset(); }
     void set (const Controls& c, bool force = false)
     {
+        if (! force && c.drive == ctl.drive && c.low == ctl.low && c.mid == ctl.mid && c.high == ctl.high && c.presence == ctl.presence) return;
         if (force || c.low != ctl.low || c.mid != ctl.mid || c.high != ctl.high)
             stack.set (voice.stack, clampv (c.high, 0.0, 1.0), clampv (c.mid, 0.0, 1.0), std::exp (5.6 * (clampv (c.low, 0.0, 1.0) - 1)), fs);
         ctl = c;
@@ -286,10 +349,35 @@ public:
         v = plateNode.lp (v);
         const double c = voice.followerClip; // the follower runs into grid conduction on one side first
         v = v > 0 ? v / std::sqrt (1 + (v / c) * (v / c)) : v / std::sqrt (1 + (v / (1.6 * c)) * (v / (1.6 * c)));
-        return power.process (stack.process (v) * voice.powerDrive) * voice.makeup;
+        v = stack.process (v); if (voice.midHz > 0) v = mids.process (v);
+        return power.process (v * voice.powerDrive) * voice.makeup;
     }
 private:
-    AmpVoice voice; std::vector<TriodeStage> stages; ToneStack stack; PowerAmp power; OnePole bright, tight, plateNode; // plateNode: stray capacitance at the follower's grid
+    AmpVoice voice; std::vector<TriodeStage> stages; ToneStack stack; PowerAmp power; OnePole bright, tight, plateNode; Biquad mids; // plateNode: stray capacitance at the follower's grid
     Controls ctl; double fs = 0, gain = 0.1;
+};
+
+/** All amplifier models, built once. One runs at a time; a change fades out, switches and fades back in. */
+class AmpBank
+{
+    std::vector<Amp> amps; int cur = 0; Ramp fade;
+public:
+    static constexpr int kModels = 9, kClassic = 8;
+    static AmpVoice voice (int i) { static AmpVoice (* const v[]) () { Amp::modern, Amp::overlord, Amp::guillotine, Amp::monarch, Amp::tarPit, Amp::warhead, Amp::blackIce, Amp::colossus, Amp::classic }; return v[clampv (i, 0, kModels - 1)](); }
+    static const char* about (int i) { static const char* t[] { "Five stages, tight and balanced", "Mid-forward grind, big low end", "Dry, fast and biting", "Huge lows, scooped, loose", "Slow, dark doom and sludge", "Barking thrash mids", "Cold, scooped, icy top", "Dense low mids, smooth top", "Three stages, less gain" }; return t[clampv (i, 0, kModels - 1)]; }
+    explicit AmpBank (int first) : cur (first) { for (int i = 0; i < kModels; ++i) amps.emplace_back (voice (i)); fade.reset (1); }
+    void prepare (double fs) { for (auto& a : amps) a.prepare (fs); }
+    void reset() { amps[(size_t) cur].reset(); }
+    void set (const Amp::Controls& c) { amps[(size_t) cur].set (c); }
+    void select (int i, bool instant, double fs) // control rate
+    {
+        i = clampv (i, 0, kModels - 1); if (instant) { cur = i; fade.reset (1); return; }
+        if (i == cur) { if (goal == 0) { goal = 1; fade.to (1, (int) (0.02 * fs)); } return; }
+        if (goal != 0) { goal = 0; fade.to (0, (int) (0.006 * fs)); } else if (fade.left == 0) { cur = i; reset(); goal = 1; fade.to (1, (int) (0.02 * fs)); }
+    }
+    double level() { return fade.next(); }
+    double process (double x) { return amps[(size_t) cur].process (x); }
+private:
+    int goal = 1;
 };
 }

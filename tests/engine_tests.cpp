@@ -28,7 +28,7 @@ static std::unique_ptr<Engine> make (const std::function<void (Engine&)>& setup 
 {
     auto e = std::make_unique<Engine>(); if (setup) setup (*e); e->prepare (fs);
     if (cabs) { static const Impulse a = conditionImpulse (makeFactoryCab (factoryCabs()[8]), fs), b = conditionImpulse (makeFactoryCab (factoryCabs()[4]), fs);
-        e->mainCab.give (std::make_unique<Convolver> (a)); e->parCab.give (std::make_unique<Convolver> (b)); }
+        e->giveCab (a); e->parCab.give (std::make_unique<Convolver> (b)); }
     { const Param n[] { nam_on, nam2_on, nam3_on, pnam_on }; for (size_t u = 0; u < 4; ++u) if (e->get (n[u]) > 0.5f) if (auto c = capture ("lstm.nam", fs)) e->namSlots[u].give (std::move (c)); }
     return e;
 }
@@ -50,9 +50,10 @@ static void foundation()
 }
 static void amplifier()
 {
-    for (int v = 0; v < 2; ++v)
+    static const char* names[] { "VX Modern", "Overlord", "Guillotine", "Monarch", "Tar Pit", "Warhead", "Black Ice", "Colossus", "Classic" };
+    for (int v = 0; v < AmpBank::kModels; ++v)
     {
-        const std::string n = v ? "parallel amp" : "main amp"; const auto voice = v ? Amp::classic() : Amp::modern();
+        const std::string n = names[v]; const auto voice = AmpBank::voice (v);
         const int N = 16384, k = 425; std::vector<double> s;
         for (int f : { 16, 8 })
         {
@@ -70,6 +71,38 @@ static void amplifier()
         for (int i = 0; i < 200000; ++i) c.process (0); const double rest = probe(); for (int i = 0; i < 38400; ++i) c.process (1.5 * std::sin (2 * kPi * 110 * i / (fs * 8))); for (int i = 0; i < 1500; ++i) c.process (0); const double after = probe();
         check (std::abs (gainToDb (after / rest)) > 0.3, n + ": operating point moves with playing dynamics", gainToDb (after / rest), "dB");
     }
+}
+static void ampModels()
+{
+    const auto riff = TestRiff::render (fs); std::vector<Buf> all; std::vector<double> loud; static const double hz[] { 40, 90, 180, 350, 700, 1400, 2800, 5000, 10000 }; std::vector<std::array<double, 8>> tone;
+    for (int m = 0; m < AmpBank::kModels - 1; ++m)
+    {
+        auto e = make ([&] (Engine& q) { q.set (amp_model, (float) m); q.set (out_limit, 0); }); run (*e, riff); all.push_back (run (*e, riff)); const int N = 65536; std::vector<std::complex<double>> s ((size_t) N); for (int i = 0; i < N; ++i) s[(size_t) i] = all.back()[(size_t) i]; FFT<double> F (N); F.run (s.data(), false);
+        std::array<double, 8> b {}; double t = 0, k = 0; for (int i = 1; i < N / 2; ++i) { const double f = i * fs / N, p = std::norm (s[(size_t) i]); t += p; k += p * std::pow (f / 60, 4) / (1 + std::pow (f / 60, 4)) * (1 + 1.51 * std::pow (f / 1500, 4) / (1 + std::pow (f / 1500, 4))); for (int j = 0; j < 8; ++j) if (f >= hz[j] && f < hz[j + 1]) b[(size_t) j] += p; } for (auto& x : b) x = 10 * std::log10 (x / t + 1e-12); tone.push_back (b); loud.push_back (10 * std::log10 (k));
+    }
+    check (*std::max_element (loud.begin(), loud.end()) - *std::min_element (loud.begin(), loud.end()) < 2, "Amp models are equally loud", *std::max_element (loud.begin(), loud.end()) - *std::min_element (loud.begin(), loud.end()), "dB apart");
+    double close = 99; for (size_t i = 0; i < tone.size(); ++i) for (size_t k = 0; k < i; ++k) { double d = 0; for (size_t j = 0; j < 8; ++j) d += std::pow (tone[i][j] - tone[k][j], 2) / 8; close = std::min (close, std::sqrt (d)); } check (close > 2, "Amp models have different tone balances", close, "dB between the closest two");
+    double weak = 99; std::string which; for (int m = 0; m < AmpBank::kModels; ++m) for (int c = 1; c < 5; ++c) { const auto lv = [&] (double v) { Amp a (AmpBank::voice (m)); a.prepare (fs * 4); double q[] { 0.5, 0.5, 0.5, 0.5, 0.5 }; q[c] = v; a.set ({ q[0], q[1], q[2], q[3], q[4] }, true); static const double f[] { 400, 90, 600, 4000, 4000 }; double e = 0; for (int i = 0; i < 48000; ++i) { const double y = a.process (0.05 * std::sin (2 * kPi * f[c] * i / (fs * 4))); if (i > 24000) e += y * y; } return 10 * std::log10 (e); }; const double d = lv (1) - lv (0); if (d < weak) { weak = d; which = std::to_string (m) + "/" + std::to_string (c); } }
+    check (weak > 2, "Low, Mid, High and Presence work on every model (weakest: " + which + ")", weak, "dB range");
+}
+static ChainOrder moved (std::initializer_list<std::pair<int, int>> after) // each pair: put the first module right behind the second
+{ auto d = defaultOrder(); std::vector<unsigned char> o (d.begin(), d.end()); for (auto [m, a] : after) { o.erase (std::find (o.begin(), o.end(), m)); o.insert (a < 0 ? o.begin() : std::find (o.begin(), o.end(), a) + 1, (unsigned char) m); } for (int i = 0; i < kNumModules; ++i) d[(size_t) i] = o[(size_t) i]; return d; }
+static ChainOrder shuffled (unsigned& r) { auto o = defaultOrder(); for (int i = kNumModules - 1; i > 0; --i) { r = r * 1664525u + 1013904223u; std::swap (o[(size_t) i], o[(size_t) ((r >> 8) % (unsigned) (i + 1))]); } return o; }
+static double misfit (const Buf&, const Buf&); static void everythingOn (Engine&);
+static void chain()
+{
+    const auto riff = TestRiff::render (fs); unsigned r = 7; { bool ok = packOrder (defaultOrder()) == 0; for (int i = 0; i < 20000; ++i) { const auto o = shuffled (r); ok &= isValidOrder (o) && unpackOrder (packOrder (o)) == o; } check (ok, "Chain: every order survives the trip to the audio thread", 20000, "orders"); }
+    const auto go = [&] (const ChainOrder& o, const std::function<void (Engine&)>& f, Buf* right = nullptr) { auto e = make ([&] (Engine& q) { f (q); q.setOrder (o); }); run (*e, riff); return run (*e, riff, 64, right); };
+    { Engine e; auto bad = defaultOrder(); bad[0] = bad[1]; e.setOrder (bad); check (e.getOrder() == defaultOrder(), "Chain: refuses an incomplete order"); }
+    { int off = 0; for (int t = 0; t < 40; ++t) { const auto o = shuffled (r); auto e = make ([&] (Engine& q) { for (Param p : { gate_on, chug_on, amp_on, cab_on, ai_on, ai_protect, out_limit }) q.set (p, 0); for (Param p : { pitch_on, flt_on }) q.set (p, 1); q.set (pitch_mix, 0); q.set (flt_blend, 0); if (t & 1) { q.set (par_on, 1); q.set (par_blend, 0); } q.setOrder (o); }); Buf x (6000); x[1000] = 0.5f; const auto y = run (*e, x); int at = 0; for (int i = 0; i < 6000; ++i) if (std::abs (y[(size_t) i]) > std::abs (y[(size_t) at])) at = i; off = std::max (off, std::abs (at - 1000 - e->latency())); } check (off <= (int) (0.0056 * fs) && true, "Chain: reported latency holds in 40 random orders", off, "samples off"); }
+    { const auto rig = [] (Engine& q) { for (Param p : { par_on, thk_on }) q.set (p, 1); q.set (par_align, 0.3f); }; const auto a = go (defaultOrder(), rig), b = go (moved ({ { mDirt, mAmp } }), rig), c = go (moved ({ { mPar, mReverb }, { mDirt, mCab } }), rig); check (misfit (a, b) < -90 && misfit (a, c) < -90, "Chain: both amps and Thicken stay in phase when something moves between them", std::max (misfit (a, b), misfit (a, c)), "dB"); }
+    { const Param sw[] { dly_on, rvb_on, cho_on, flt_on, sht_on, eq_on, lofi_on, org_on }; const int mod[] { mDelay, mReverb, mChorus, mFlutter, mStutter, mEq, mLofi, mOrgan }; double w = -200; std::string which; for (int i = 0; i < 8; ++i) { const auto f = [&] (Engine& q) { q.set (sw[i], 1); q.set (eq_b05, 9); q.set (dly_mix, 60); q.set (rvb_mix, 60); q.set (sht_i2, 7); }; const auto a = go (defaultOrder(), f), b = go (moved ({ { mod[i], -1 } }), f), c = go (moved ({ { mod[i], mAmp } }), f); const double least = std::min (misfit (a, b), misfit (b, c)); /* between amp and cabinet, delays and filters trade places with a linear cabinet, so only front against back counts */ if (least < -30 && least > w) w = least; if (least < -30 && mod[i] != mFlutter /* bending time commutes with a static curve, so it comes out nearly alike */) which += std::string (" ") + kModuleNames[mod[i]]; } check (which.empty(), "Chain: moving an effect in front of or behind the amp changes the sound" + which); }
+    { const auto f = [] (Engine& q) { q.set (cho_on, 1); q.set (cho_blend, 100); }; Buf q; const auto a = go (moved ({ { mChorus, mAmp } }), f, &q); check (misfit (a, q) > -15, "Chain: stereo effects stay stereo through the cabinet", misfit (a, q), "dB"); }
+    { const auto f = [] (Engine& q) { q.set (nam_on, 1); q.set (nam_mode, 2); q.set (eq_on, 1); q.set (eq_b10, 12); }; const auto a = go (moved ({ { mEq, mAmp } }), f), b = go (moved ({ { mEq, mAmp } }), [&] (Engine& q) { f (q); q.set (eq_b10, 0); }); check (misfit (b, a) > -20, "Chain: effects between amp and cabinet also act on a full rig capture", misfit (b, a), "dB"); }
+    { // rearranging while playing: silent hand-over, no memory, no clicks
+        double worst = 0; for (int t = 0; t < 12; ++t) { Buf tone; for (int i = 0; i < 48000; ++i) tone.push_back ((float) (0.2 * std::sin (2 * kPi * 110 * i / fs))); auto e = make ([] (Engine& q) { q.set (cab_hc, 2500); }); const auto pre = run (*e, tone); e->setOrder (shuffled (r)); const auto post = run (*e, tone); const auto rough = [] (const Buf& b, size_t s, size_t n) { double m = 0; for (size_t i = s + 3; i < n; ++i) m = std::max (m, (double) std::abs (b[i] - 3 * b[i - 1] + 3 * b[i - 2] - b[i - 3])); return m; }; worst = std::max (worst, rough (post, 0, 4800) / std::max ({ rough (pre, 40000, 48000), rough (post, 30000, 48000), 1e-3 })); } check (worst < 2, "Chain: rearranging while playing is click-free", worst, "x normal");
+        auto e = make (everythingOn); run (*e, Buf (riff.begin(), riff.begin() + 4800)); Buf l (512), q (512); gAllocs = 0; double pk = 0; bool fin = true; for (size_t i = 0; i + 512 < riff.size(); i += 512) { if (i % 4096 == 0) { const auto o = shuffled (r); e->setOrder (o); } gWatch = true; e->process (&riff[i], nullptr, l.data(), q.data(), 512); gWatch = false; for (auto v : l) { fin &= std::isfinite (v); pk = std::max (pk, (double) std::abs (v)); } } check (gAllocs == 0 && fin && pk <= 1, "Chain: constant rearranging with everything on stays clean and allocates nothing", pk, "peak"); }
+    { double worst = 0; for (int t = 0; t < 4; ++t) { const auto o = shuffled (r); const auto f = [&] (Engine& q) { everythingOn (q); q.setOrder (o); }; auto a = make (f), b = make (f); const auto x = run (*a, riff, 480), y = run (*b, riff, 77); for (size_t i = 0; i < x.size(); ++i) worst = std::max (worst, (double) std::abs (x[i] - y[i])); } check (worst < 1e-5, "Chain: any order sounds the same at every buffer size", worst); }
 }
 static void inputModules()
 {
@@ -165,7 +198,7 @@ static void namLoader()
 }
 static void moreNam()
 {
-    const auto riff = TestRiff::render (fs); const auto rig = [&] (const std::function<void (Engine&)>& f, std::initializer_list<int> load) { auto e = std::make_unique<Engine>(); f (*e); e->prepare (fs); e->mainCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[0]), fs))); e->parCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[4]), fs))); for (int u : load) e->namSlots[(size_t) u].give (capture ("A2.nam", fs)); run (*e, riff); return run (*e, riff); };
+    const auto riff = TestRiff::render (fs); const auto rig = [&] (const std::function<void (Engine&)>& f, std::initializer_list<int> load) { auto e = std::make_unique<Engine>(); f (*e); e->prepare (fs); e->giveCab (conditionImpulse (makeFactoryCab (factoryCabs()[0]), fs)); e->parCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[4]), fs))); for (int u : load) e->namSlots[(size_t) u].give (capture ("A2.nam", fs)); run (*e, riff); return run (*e, riff); };
     const auto vx = rig ([] (Engine&) {}, {}), one = rig ([] (Engine& q) { q.set (nam_on, 1); }, { 0 });
     check (misfit (one, rig ([] (Engine& q) { q.set (nam2_on, 1); }, { 1 })) < -120 && misfit (one, rig ([] (Engine& q) { q.set (nam3_on, 1); }, { 2 })) < -120, "NAM 2 and NAM 3 sound exactly like NAM with the same capture");
     const auto pedals = rig ([] (Engine& q) { for (Param p : { nam_on, nam2_on, nam3_on }) { q.set (p, 1); q.set (p + 1, 0); } }, { 0, 1, 2 }), solo = rig ([] (Engine& q) { q.set (nam_on, 1); q.set (nam_mode, 0); }, { 0 }); check (misfit (solo, pedals) > -25, "Three NAM pedals run in series", misfit (solo, pedals), "dB"); check (std::abs (gainToDb (rms (pedals) / rms (vx))) < 7, "Three pedals stay level matched", gainToDb (rms (pedals) / rms (vx)), "dB");
@@ -190,11 +223,12 @@ static void organ()
 static void shutterFx()
 {
     const auto go = [] (const std::function<void (Shutter::Set&)>& f, double hz, int n = 192000) { Shutter s; s.prepare (fs); Shutter::Set q; q.rate = 8; f (q); Buf y; for (int i = 0; i < n; ++i) { double a = 0.2 * std::sin (2 * kPi * hz * i / fs), b = a; s.track (a); s.process (a, b, q); y.push_back ((float) a); } return y; };
-    { const auto y = go ([] (Shutter::Set& q) { q.open = 0.5; q.edge = 0.0005; }, 440); double on = 0, off = 0; for (int k = 0; k < 16; ++k) { on += rms (y, (size_t) (k * 6000 + 600), (size_t) (k * 6000 + 2700)) / 16; off += rms (y, (size_t) (k * 6000 + 3300), (size_t) (k * 6000 + 5800)) / 16; } check (gainToDb (on / 0.1414) > -0.2 && gainToDb (off / on) < -100, "Shutter: opens and closes on time at 8 Hz", gainToDb (off / on), "dB when closed"); }
-    { Shutter s; s.prepare (fs); Shutter::Set q; q.rate = 8; q.mode = 1; q.repeats = 4; q.open = 1; Buf x, y; unsigned r = 4; for (int i = 0; i < 24000; ++i) { r = r * 1664525u + 1013904223u; double a = 0.3 * (r / 4294967296.0 - 0.5), b = a; x.push_back ((float) a); s.process (a, b, q); y.push_back ((float) a); } double w = 0; for (int k = 1; k < 4; ++k) for (int i = 400; i < 5800; ++i) w = std::max (w, (double) std::abs (y[(size_t) (k * 6000 + i)] - x[(size_t) i])); check (w < 1e-6, "Shutter: Repeat plays the same slice again, sample for sample", w); }
-    { int wrong = 0, n = 0; for (int key = 0; key < 12; ++key) for (int sc = 1; sc < 10; ++sc) for (int note = 28; note < 64; ++note) for (int iv = -24; iv <= 24; ++iv) { if (iv == 0) continue; const double st = Shutter::shiftFor (note, iv, key, sc); const int t = note + (int) st; ++n; if (! (Shutter::scaleMask (sc) >> ((((t - key) % 12) + 12) % 12) & 1) || std::abs (st - iv) > 2) ++wrong; } check (wrong == 0, "Shutter: every interval lands in key, in every key and scale", n, "combinations"); }
-    { const auto y = go ([] (Shutter::Set& q) { q.open = 1; q.steps = 1; q.interval[0] = 3; q.key = 4; q.scale = 1; }, 82.41); const auto z = go ([] (Shutter::Set& q) { q.open = 1; q.steps = 1; q.interval[0] = 3; q.key = 4; q.scale = 2; }, 82.41); check (inTune (y, { 82.41 * std::pow (2, 4 / 12.0) }) > 97 && inTune (z, { 82.41 * std::pow (2, 3 / 12.0) }) > 97, "Shutter: a third on low E is major in E major, minor in E minor", inTune (y, { 82.41 * std::pow (2, 4 / 12.0) }), "% in tune"); }
-    { double w = 0; for (double f : { 41.2, 51.91, 61.74, 82.41, 110.0, 196.0, 329.63 }) { NoteTracker t; t.prepare (fs); for (auto v : TestRiff::note (f, 0.5, 0.1, 1, fs, 4)) t.push (v); w = std::max (w, std::abs (t.note - 69 - 12 * std::log2 (f / 440))); } check (w < 0.2, "Shutter: recognises the played note", w * 100, "cents worst"); }
+    { const auto y = go ([] (Shutter::Set& q) { q.open = 0.5; q.edge = 0.0005; }, 440); double on = 0, off = 0; for (int k = 0; k < 16; ++k) { on += rms (y, (size_t) (k * 6000 + 600), (size_t) (k * 6000 + 2700)) / 16; off += rms (y, (size_t) (k * 6000 + 3300), (size_t) (k * 6000 + 5800)) / 16; } check (gainToDb (on / 0.1414) > -0.2 && gainToDb (off / on) < -100, "Stutter-Shutter: opens and closes on time at 8 Hz", gainToDb (off / on), "dB when closed"); }
+    { Shutter s; s.prepare (fs); Shutter::Set q; q.rate = 8; q.mode = 1; q.repeats = 4; q.open = 1; Buf x, y; unsigned r = 4; for (int i = 0; i < 24000; ++i) { r = r * 1664525u + 1013904223u; double a = 0.3 * (r / 4294967296.0 - 0.5), b = a; x.push_back ((float) a); s.process (a, b, q); y.push_back ((float) a); } double w = 0; for (int k = 1; k < 4; ++k) for (int i = 400; i < 5800; ++i) w = std::max (w, (double) std::abs (y[(size_t) (k * 6000 + i)] - x[(size_t) i])); check (w < 1e-6, "Stutter-Shutter: Repeat plays the same slice again, sample for sample", w); }
+    { const auto rig = [] (float on, float mix) { auto e = make ([&] (Engine& q) { q.set (sht_on, on); q.set (sht_mix, mix); q.set (sht_i2, 7); q.set (out_limit, 0); }); const auto r = TestRiff::render (fs); run (*e, r); return run (*e, r); }; const auto dry = rig (0, 100), none = rig (1, 0), half = rig (1, 50), full = rig (1, 100); Buf sum; for (size_t i = 0; i < dry.size(); ++i) sum.push_back (0.5f * (dry[i] + full[i])); check (misfit (dry, none) < -120, "Stutter-Shutter: Mix at 0% is the original amp signal", misfit (dry, none), "dB"); check (misfit (half, sum) < -100 && misfit (dry, full) > -10, "Stutter-Shutter: Mix at 50% is half amp, half stutter, in phase", misfit (half, sum), "dB"); }
+    { int wrong = 0, n = 0; for (int key = 0; key < 12; ++key) for (int sc = 1; sc < 10; ++sc) for (int note = 28; note < 64; ++note) for (int iv = -24; iv <= 24; ++iv) { if (iv == 0) continue; const double st = Shutter::shiftFor (note, iv, key, sc); const int t = note + (int) st; ++n; if (! (Shutter::scaleMask (sc) >> ((((t - key) % 12) + 12) % 12) & 1) || std::abs (st - iv) > 2) ++wrong; } check (wrong == 0, "Stutter-Shutter: every interval lands in key, in every key and scale", n, "combinations"); }
+    { const auto y = go ([] (Shutter::Set& q) { q.open = 1; q.steps = 1; q.interval[0] = 3; q.key = 4; q.scale = 1; }, 82.41); const auto z = go ([] (Shutter::Set& q) { q.open = 1; q.steps = 1; q.interval[0] = 3; q.key = 4; q.scale = 2; }, 82.41); check (inTune (y, { 82.41 * std::pow (2, 4 / 12.0) }) > 97 && inTune (z, { 82.41 * std::pow (2, 3 / 12.0) }) > 97, "Stutter-Shutter: a third on low E is major in E major, minor in E minor", inTune (y, { 82.41 * std::pow (2, 4 / 12.0) }), "% in tune"); }
+    { double w = 0; for (double f : { 41.2, 51.91, 61.74, 82.41, 110.0, 196.0, 329.63 }) { NoteTracker t; t.prepare (fs); for (auto v : TestRiff::note (f, 0.5, 0.1, 1, fs, 4)) t.push (v); w = std::max (w, std::abs (t.note - 69 - 12 * std::log2 (f / 440))); } check (w < 0.2, "Stutter-Shutter: recognises the played note", w * 100, "cents worst"); }
 }
 static void metronome()
 {
@@ -211,7 +245,7 @@ static void engine()
     auto riff = TestRiff::render (fs); unsigned r = 9; for (auto& v : riff) { r = r * 1664525u + 1013904223u; v += (float) ((r / 4294967296.0 - 0.5) * 0.0006); }
     { auto a = make (everythingOn), b = make (everythingOn); const auto x = run (*a, riff, 512), y = run (*b, riff, 37); double d = 0; for (size_t i = 0; i < x.size(); ++i) d = std::max (d, (double) std::abs (x[i] - y[i])); check (d < 1e-6, "Same output for every host buffer size", d); /* -120 dB: compilers round vectorised and scalar loops differently */ }
     { auto a = make (everythingOn); run (*a, Buf (riff.begin(), riff.begin() + 4800)); std::vector<std::unique_ptr<Convolver>> c; Buf l (512), q (512); gAllocs = 0;
-      for (size_t i = 0; i + 512 < 96000; i += 512) { if (i == 20480) { a->mainCab.give (std::make_unique<Convolver> (conditionImpulse (makeFactoryCab (factoryCabs()[1]), fs))); a->namSlots[0].give (capture ("A2.nam")); a->startAlign(); a->match.startAnalysis(); a->playRiff (true); } if (i == 40960) for (Param p : { ld_on, gate_on, amp_on, cab_on, par_on, pitch_on, thk_on, lofi_on, di_on, chug_on, eq_on, flt_on, cho_on, dly_on, rvb_on, nam_on, nam2_on, nam3_on, pnam_on, org_on, sht_on }) a->set (p, 0); if (i == 61440) for (int p = 0; p < kNumParams; ++p) if (p != quality) a->set (p, kParams[p].max); gWatch = true; a->process (&riff[i], nullptr, l.data(), q.data(), 512); gWatch = false; }
+      for (size_t i = 0; i + 512 < 96000; i += 512) { if (i == 20480) { a->giveCab (conditionImpulse (makeFactoryCab (factoryCabs()[1]), fs)); a->namSlots[0].give (capture ("A2.nam")); a->startAlign(); a->match.startAnalysis(); a->playRiff (true); } if (i == 40960) for (Param p : { ld_on, gate_on, amp_on, cab_on, par_on, pitch_on, thk_on, lofi_on, di_on, chug_on, eq_on, flt_on, cho_on, dly_on, rvb_on, nam_on, nam2_on, nam3_on, pnam_on, org_on, sht_on }) a->set (p, 0); if (i == 61440) for (int p = 0; p < kNumParams; ++p) if (p != quality) a->set (p, kParams[p].max); gWatch = true; a->process (&riff[i], nullptr, l.data(), q.data(), 512); gWatch = false; }
       check (gAllocs == 0, "No memory allocation in the audio callback", gAllocs); }
     { // latency: the chain with all processing off, against the reported value
         for (int pit : { 0, 1 }) { auto a = make ([&] (Engine& e) { for (Param p : { gate_on, chug_on, amp_on, cab_on, ai_on, ai_protect, out_limit }) e.set (p, 0); e.set (pitch_on, (float) pit); e.set (pitch_mix, 0); }); Buf x (4800); x[1000] = 0.5f; const auto y = run (*a, x); int at = 0; for (int i = 0; i < 4800; ++i) if (std::abs (y[(size_t) i]) > std::abs (y[(size_t) at])) at = i; check (at - 1000 == a->latency(), pit ? "Reported latency is exact (pitch on)" : "Reported latency is exact", at - 1000, "samples"); }
@@ -220,8 +254,8 @@ static void engine()
     { auto a = make(); run (*a, riff); const auto y = run (*a, Buf (48000, 0.0f)); check (gainToDb (rms (y, 24000)) < -100, "Silent when you stop playing", gainToDb (rms (y, 24000)), "dB"); }
     { // switching: no step larger than the signal itself makes
         double worst = 0; std::string which; Buf tone; for (int i = 0; i < 48000; ++i) tone.push_back ((float) (0.2 * std::sin (2 * kPi * 110 * i / fs)));
-        for (Param p : { di_on, gate_on, chug_on, ld_on, pitch_on, amp_on, thk_on, par_on, cab_on, lofi_on, cleanse, par_inv, tuner_on, eq_on, flt_on, cho_on, dly_on, rvb_on, org_on })
-        { auto a = make(); a->set (cab_hc, 2500); const auto pre = run (*a, tone); a->set (p, a->get (p) > 0.5f ? 0.0f : 1.0f); const auto post = run (*a, tone); const auto rough = [] (const Buf& b, size_t s, size_t e) { double m = 0; for (size_t i = s + 3; i < e; ++i) m = std::max (m, (double) std::abs (b[i] - 3 * b[i - 1] + 3 * b[i - 2] - b[i - 3])); return m; };
+        for (Param p : { di_on, gate_on, chug_on, ld_on, pitch_on, amp_on, thk_on, par_on, cab_on, lofi_on, cleanse, par_inv, tuner_on, eq_on, flt_on, cho_on, dly_on, rvb_on, org_on, amp_model, par_model })
+        { auto a = make(); a->set (cab_hc, 2500); const auto pre = run (*a, tone); if (p == par_model) a->set (par_on, 1), run (*a, tone); a->set (p, p == amp_model || p == par_model ? 5.0f : a->get (p) > 0.5f ? 0.0f : 1.0f); const auto post = run (*a, tone); const auto rough = [] (const Buf& b, size_t s, size_t e) { double m = 0; for (size_t i = s + 3; i < e; ++i) m = std::max (m, (double) std::abs (b[i] - 3 * b[i - 1] + 3 * b[i - 2] - b[i - 3])); return m; };
           const double jump = rough (post, 0, 2400) / std::max ({ rough (pre, 40000, 48000), rough (post, 30000, 48000), 1e-3 }); if (jump > worst) { worst = jump; which = kParams[p].id; } }
         check (worst < 2.0, "Switching modules is click-free (worst: " + which + ")", worst, "x normal");
     }
@@ -251,12 +285,13 @@ static void engine()
     }
     check (dead == 0, "All " + std::to_string (n) + " audio parameters change the sound", dead, "without effect");
 }
-int main()
+int main (int argc, char**)
 {
 #if defined(__SSE__) || defined(_M_X64)
     _mm_setcsr (_mm_getcsr() | 0x8040);
 #endif
     std::setvbuf (stdout, nullptr, _IONBF, 0);
-    foundation(); amplifier(); inputModules(); toneModules(); cabinet(); effects(); namLoader(); moreNam(); organ(); shutterFx(); metronome(); engine();
+    if (argc > 1) { amplifier(); ampModels(); chain(); return failed != 0; } // quick run
+    foundation(); amplifier(); ampModels(); chain(); inputModules(); toneModules(); cabinet(); effects(); namLoader(); moreNam(); organ(); shutterFx(); metronome(); engine();
     std::printf ("\n%d passed, %d failed\n", passed, failed); return failed != 0;
 }

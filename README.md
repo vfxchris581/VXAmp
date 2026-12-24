@@ -6,7 +6,9 @@ VXAmp is an independent project with its own code, circuits, presets and cabinet
 
 ## Signal chain
 
-Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → NAM → NAM 2 → NAM 3 → Amplifier → Thicken → Parallel Amp → Cabinet → Organ → EQ → Lo-Fi → Flutter → Chorus → Shutter → Delay → Reverb → Output
+Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → NAM → NAM 2 → NAM 3 → Amplifier → Thicken → Parallel Amp → Cabinet → Organ → EQ → Lo-Fi → Flutter → Chorus → Stutter-Shutter → Delay → Reverb → Output
+
+This is the standard order. Everything from Gate to Reverb can be dragged to any other place, amplifier and cabinet included; right-click a module to nudge it or to restore the standard order. Presets, A/B and sessions store the order. The two amps, Thicken and full-rig captures stay time-aligned wherever things are moved. Chug, Low Dirt, Pitch, NAM and the amps work in mono, so stereo effects in front of them are summed; the cabinet keeps stereo.
 
 | Module | How it works |
 |---|---|
@@ -17,16 +19,16 @@ Input → DI Match → Auto Input → Gate → Chug → Low Dirt → Pitch → N
 | Low Dirt | Band-limited distortion mixed with the clean path at 4x oversampling. |
 | Pitch | Time-domain polyphonic shifter. Splices are placed by correlation and re-synchronised on pick attacks. |
 | NAM, NAM 2, NAM 3 | Each plays a Neural Amp Modeler capture (A1 or A2) with the official engine, as a pedal, as the amp, or as a full rig. Pedals run in series; amps can be blended. Matches levels and converts sample rates. |
-| Amplifier | Five triode stages solved from tube equations and component values, with grid conduction, cathode dynamics and a cold clipper; follower, passive tone stack; push-pull power stage with supply sag, feedback and speaker load. |
+| Amplifier | Nine models: VX Modern, Overlord, Guillotine, Monarch, Tar Pit, Warhead, Black Ice, Colossus and Classic, each with its own component values. Three to five triode stages solved from tube equations and component values, with grid conduction, cathode dynamics and cold clippers; follower, passive tone stack; push-pull power stage with supply sag, feedback and speaker load. |
 | Thicken | Sub-octave divider and compressed, saturated lows. |
-| Parallel Amp | Independent three-stage amplifier, or its own NAM capture, with its own cabinet, filters, offset, polarity and automatic alignment. |
+| Parallel Amp | A second amplifier with the same choice of models, or its own NAM capture, with its own cabinet, filters, offset, polarity and automatic alignment. |
 | Cabinet | Zero-latency partitioned convolution; mono and stereo WAV, AIFF and FLAC; any sample rate. |
 | Organ | A bank of 56 complex filters follows every partial and multiplies its phase, which plays nine drawbars from chords without pitch tracking. Key click, tube drive and a two-rotor rotating speaker. |
 | EQ | 16 bands from 30 Hz to 16 kHz, +/-12 dB; bit-exact when flat. |
 | Lo-Fi | Radio and telephone bands with distortion. |
 | Flutter | Pitch flutter up to a semitone, slow wow, random movement and volume flutter. |
 | Chorus | Two voices per side; the low end stays dry and centred. |
-| Shutter | Rhythmic chopping or slice repeats, locked to tempo, with an 8-step interval sequence that follows the played note and stays in the chosen key and scale. |
+| Stutter-Shutter | Rhythmic chopping or slice repeats, locked to tempo, with an 8-step interval sequence that follows the played note and stays in the chosen key and scale. Mix blends it with the untouched signal. |
 | Delay | Six modes (digital, tape, analog, mod, reverse, dual), tempo sync, ping-pong, ducking, diffusion. |
 | Reverb | 16-line feedback delay network with six spaces and separate low and high decay. |
 

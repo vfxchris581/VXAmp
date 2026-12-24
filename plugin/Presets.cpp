@@ -3,7 +3,7 @@
 
 namespace
 {
-struct Factory { const char* name; const char* category; const char* info; const char* cab; const char* par; const char* values; };
+struct Factory { const char* name; const char* category; const char* info; const char* cab; const char* par; const char* values; const char* order = nullptr; };
 const Factory kFactory[] = {
 #include "FactoryPresets.inc"
 };
@@ -21,7 +21,7 @@ juce::ValueTree PresetLibrary::baseSound()
 {
     juce::ValueTree t ("Sound");
     for (int p = 0; p < vx::kNumParams; ++p) if (VXProcessor::isPresetParam (p)) t.setProperty (vx::kParams[p].id, vx::kParams[p].def, nullptr);
-    t.setProperty ("cab", "factory:Monolith 4x12", nullptr); t.setProperty ("parcab", "factory:Vulture 2x12", nullptr); for (int u = 0; u < VXProcessor::kNams; ++u) t.setProperty (VXProcessor::namKey (u), "", nullptr);
+    t.setProperty ("cab", "factory:Monolith 4x12", nullptr); t.setProperty ("parcab", "factory:Vulture 2x12", nullptr); for (int u = 0; u < VXProcessor::kNams; ++u) t.setProperty (VXProcessor::namKey (u), "", nullptr); t.setProperty ("order", VXProcessor::orderText (vx::defaultOrder()), nullptr);
     return t;
 }
 PresetLibrary::PresetLibrary (juce::File r) : root (std::move (r)) { favorites.addLines (root.getChildFile ("favorites.txt").loadFileAsString()); favorites.removeEmptyStrings(); refresh(); }
@@ -34,6 +34,7 @@ void PresetLibrary::refresh()
         Preset p; p.name = f.name; p.category = f.category; p.info = f.info; p.factory = true; p.sound = baseSound();
         p.sound.setProperty ("cab", "factory:" + juce::String (f.cab), nullptr); p.sound.setProperty ("parcab", "factory:" + juce::String (f.par), nullptr);
         for (auto& kv : juce::StringArray::fromTokens (f.values, " ", "")) if (kv.isNotEmpty()) { jassert (p.sound.hasProperty (kv.upToFirstOccurrenceOf ("=", false, false))); p.sound.setProperty (kv.upToFirstOccurrenceOf ("=", false, false), kv.fromFirstOccurrenceOf ("=", false, false).getDoubleValue(), nullptr); }
+        if (f.order != nullptr) p.sound.setProperty ("order", VXProcessor::orderText (VXProcessor::orderFrom (f.order)), nullptr);
         list.push_back (std::move (p));
     }
     for (auto& f : presetFolder().findChildFiles (juce::File::findFiles, true, "*.vxpreset")) { Preset p; if (read (f, p)) list.push_back (std::move (p)); }

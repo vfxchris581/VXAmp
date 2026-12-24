@@ -33,7 +33,7 @@ class Shutter
 {
 public:
     static constexpr int kSteps = 8;
-    struct Set { int mode = 0, pattern = 0, repeats = 4, steps = 8, key = 0, scale = 0; double rate = 8, open = 0.5, edge = 0.002, depth = 1; std::array<int, kSteps> interval {}; };
+    struct Set { int mode = 0, pattern = 0, repeats = 4, steps = 8, key = 0, scale = 0; double rate = 8, open = 0.5, edge = 0.002, depth = 1, mix = 1; std::array<int, kSteps> interval {}; };
     static const char* scaleNames() { return "Chromatic|Major|Minor|Harmonic Minor|Phrygian|Phrygian Dominant|Locrian|Dorian|Minor Pentatonic|Diminished"; }
     static unsigned scaleMask (int s) { static const unsigned m[] { 0xfff, 0xab5, 0x5ad, 0x9ad, 0x5ab, 0x5b3, 0x56b, 0x6ad, 0x4a9, 0x6db }; return m[clampv (s, 0, 9)]; } // bit n: n semitones above the key
     /** Shift in semitones for a wanted interval: the target lands on the nearest note of the scale. */
@@ -73,7 +73,7 @@ public:
         }
         static const unsigned pat[] { 0xffff, 0xbbbb, 0xaaaa, 0x4949, 0x7373, 0x1f15 }; const bool on = (pat[clampv (s.pattern, 0, 5)] >> (((k % 16) + 16) % 16) & 1) && (s.open >= 0.995 || pos - std::floor (pos) < s.open);
         const double sl = 1 / (s.edge * fs); env += clampv ((on ? 1.0 : 0.0) - env, -sl, sl); const double g = 1 - s.depth * (1 - smoothstep (env));
-        const double m = s.depth; a = da + m * (x - da); b = db + m * (y - db); a *= g; b *= g; pos += s.rate / fs;
+        const double m = s.depth; a = da + m * (x - da); b = db + m * (y - db); a *= g; b *= g; a = da + s.mix * (a - da); b = db + s.mix * (b - db); pos += s.rate / fs;
     }
     double note() const { return tracker.note; }
 private:

@@ -4,16 +4,17 @@
 #endif
 using namespace juce;
 using APVTS = AudioProcessorValueTreeState;
-static const char* kChain[] = { "Input", "DI Match", "Auto Input", "Gate", "Chug", "Low Dirt", "Pitch", "NAM", "NAM 2", "NAM 3", "Amplifier", "Thicken", "Parallel Amp", "Cabinet", "Organ", "EQ", "Lo-Fi", "Flutter", "Chorus", "Shutter", "Delay", "Reverb", "Output" };
+static int moduleOf (const String& n) { for (int i = 0; i < vx::kNumModules; ++i) if (n == vx::kModuleNames[i]) return i; return -1; }
+static constexpr int kFixedStart = 3; // Input, DI Match, Auto Input
 static int switchOf (const String& m) { for (int p = 0; p < vx::kNumParams; ++p) if (m == vx::kParams[p].module && m == vx::kParams[p].name && vx::kParams[p].kind == vx::Kind::Toggle) return p; return -1; }
 static float hzToX (double f, Rectangle<float> r) { return r.getX() + r.getWidth() * (float) (std::log (f / 40) / std::log (12000.0 / 40)); }
 
 /** Right-click menu shared by every control: assign it to a pedal or footswitch. */
-static void midiMenu (VXProcessor& p, int target, Component* c)
+static void midiMenu (VXProcessor& p, int target, Component* c, const std::function<void (PopupMenu&)>& more = {})
 {
     PopupMenu m; m.addSectionHeader (MidiControl::targetName (target)); const auto* b = p.midi.find (target);
     if (p.midi.learning() == target) m.addItem ("Waiting for your controller... (cancel)", [&p] { p.midi.cancelLearn(); }); else m.addItem (b ? "Assign to another pedal or switch" : "Assign to a pedal or switch", [&p, target] { p.midi.learn (target); });
-    if (b) m.addItem ("Remove " + MidiControl::messageName (*b), [&p, target] { p.midi.remove (target); }); m.showMenuAsync (PopupMenu::Options().withTargetComponent (c));
+    if (b) m.addItem ("Remove " + MidiControl::messageName (*b), [&p, target] { p.midi.remove (target); }); if (more) { m.addSeparator(); more (m); } m.showMenuAsync (PopupMenu::Options().withTargetComponent (c));
 }
 struct MidiClick : MouseListener { VXProcessor& p; int target; Component& c; MidiClick (VXProcessor& q, int t, Component& k) : p (q), target (t), c (k) { c.addMouseListener (this, true); } ~MidiClick() override { c.removeMouseListener (this); } void mouseDown (const MouseEvent& e) override { if (e.mods.isPopupMenu()) midiMenu (p, target, &c); } };
 //==============================================================================
@@ -64,34 +65,55 @@ struct RigView::Meter : Component, SettableTooltipClient
 struct RigView::Tile : Component, SettableTooltipClient
 {
     RigView& v; String name; int sw; float glow = 0; bool lit = false;
-    Tile (RigView& r, String n) : v (r), name (std::move (n)), sw (switchOf (name)) { setTooltip (sw >= 0 ? String (vx::kParams[sw].tip) + " Click the light to switch it on or off. Right-click to assign a footswitch." : "Click to show its controls."); setTitle (name); setMouseCursor (MouseCursor::PointingHandCursor); }
+    Tile (RigView& r, String n) : v (r), name (std::move (n)), sw (switchOf (name)) { setTooltip (sw >= 0 ? String (vx::kParams[sw].tip) + " Click the light to switch it on or off. Right-click to assign a footswitch." + (moduleOf (name) >= 0 ? " Drag it left or right to move it in the chain." : "") : "Click to show its controls."); setTitle (name); setMouseCursor (MouseCursor::PointingHandCursor); }
     bool on() const { return sw < 0 || *v.proc.apvts.getRawParameterValue (vx::kParams[sw].id) > 0.5f; }
     bool cleansed() const { return (name == "Low Dirt" || name == "Thicken") && *v.proc.apvts.getRawParameterValue ("cleanse") > 0.5f; }
     Rectangle<float> led() const { return Rectangle<float> (12, 12).withCentre ({ (float) getWidth() / 2, 19.0f }); }
-    void mouseDown (const MouseEvent& e) override { if (e.mods.isPopupMenu() && sw >= 0) midiMenu (v.proc, sw, this); }
+    bool dragged = false; int grab = 0;
+    void mouseDown (const MouseEvent& e) override
+    {
+        dragged = false; grab = e.x; if (! e.mods.isPopupMenu() || sw < 0) return;
+        midiMenu (v.proc, sw, this, [this] (PopupMenu& m)
+        {
+            const int i = v.tiles.indexOf (this) - kFixedStart; if (moduleOf (name) < 0) return; const auto go = [r = Component::SafePointer<RigView> (&v), n = name] (int to) { return [r, n, to] { if (r) r->moveModule (n, to); }; };
+            m.addItem ("Move left", i > 0, false, go (i - 1)); m.addItem ("Move right", i < vx::kNumModules - 1, false, go (i + 1)); m.addItem ("Restore the standard order", v.proc.engine.getOrder() != vx::defaultOrder(), false, [r = Component::SafePointer<RigView> (&v)] { if (r) r->resetOrder(); });
+        });
+    }
+    void mouseDrag (const MouseEvent& e) override
+    {
+        if (moduleOf (name) < 0 || e.mods.isPopupMenu() || (! dragged && std::abs (e.getDistanceFromDragStartX()) < 8)) return;
+        if (! dragged) { dragged = true; toFront (false); setMouseCursor (MouseCursor::DraggingHandCursor); repaint(); } v.dragTile (*this, e.getEventRelativeTo (&v).x - grab);
+    }
     void mouseUp (const MouseEvent& e) override
     {
+        if (dragged) { dragged = false; setMouseCursor (MouseCursor::PointingHandCursor); v.dropTile(); repaint(); return; }
         if (e.mods.isPopupMenu() || ! getLocalBounds().contains (e.getPosition())) return;
         if (sw >= 0 && (e.y < 36 || name == "Amplifier")) { auto* p = v.proc.apvts.getParameter (vx::kParams[sw].id); p->beginChangeGesture(); p->setValueNotifyingHost (on() ? 0.0f : 1.0f); p->endChangeGesture(); if (name != "Amplifier") v.select (name); } else v.select (name);
     }
     void paint (Graphics& g) override
     {
-        const bool sel = v.selected() == name, act = on() && ! cleansed(); auto r = getLocalBounds().toFloat().reduced (2); g.setColour (sel ? col::raised.brighter (0.06f) : col::panel); g.fillRoundedRectangle (r, 5); g.setColour (sel ? col::ember : isMouseOver() ? col::faint : col::line); g.drawRoundedRectangle (r, 5, sel ? 1.6f : 1.0f);
+        const bool sel = v.selected() == name, act = on() && ! cleansed(); auto r = getLocalBounds().toFloat().reduced (2); g.setColour (sel ? col::raised.brighter (0.06f) : col::panel); g.fillRoundedRectangle (r, 5); g.setColour (sel || dragged ? col::ember : isMouseOver() ? col::faint : col::line); g.drawRoundedRectangle (r, 5, sel ? 1.6f : 1.0f);
         if (sw >= 0) { const auto l = led(); if (act) { g.setColour (col::ember.withAlpha (0.25f)); g.fillEllipse (l.expanded (4)); } g.setColour (act ? col::ember : col::bg); g.fillEllipse (l); g.setColour (act ? col::ember.brighter (0.4f) : col::faint); g.drawEllipse (l.reduced (0.5f), 1); }
         else { g.setColour (col::faint); g.fillRect (r.getCentreX() - 6, 18.0f, 12.0f, 2.0f); }
-        g.setColour (act ? col::text : Colour (0xff80848c)); g.setFont (fonts::label (15)); const int gap = name.length() > 7 ? name.indexOfChar (' ') : -1; auto tr = getLocalBounds().withTrimmedTop (34).withTrimmedBottom (8).reduced (2, 0);
-        if (gap > 0) { auto up = tr.removeFromTop (tr.getHeight() / 2); g.drawFittedText (name.substring (0, gap), up.withTrimmedTop (3), Justification::centred, 1, 0.8f); g.drawFittedText (name.substring (gap + 1), tr.withTrimmedBottom (3), Justification::centred, 1, 0.8f); } else g.drawFittedText (name, tr, Justification::centred, 1, 0.8f);
+        g.setColour (act ? col::text : Colour (0xff80848c)); g.setFont (fonts::label (15)); const int gap = name.length() > 7 ? name.indexOfAnyOf (" -") : -1; auto tr = getLocalBounds().withTrimmedTop (34).withTrimmedBottom (8).reduced (2, 0);
+        if (gap > 0) { auto up = tr.removeFromTop (tr.getHeight() / 2); g.drawFittedText (name.substring (0, name[gap] == '-' ? gap + 1 : gap), up.withTrimmedTop (3), Justification::centred, 1, 0.8f); g.drawFittedText (name.substring (gap + 1), tr.withTrimmedBottom (3), Justification::centred, 1, 0.8f); } else g.drawFittedText (name, tr, Justification::centred, 1, 0.8f);
         if (cleansed()) { g.setColour (col::faint); g.drawLine (r.getX() + 14, 57, r.getRight() - 14, 57, 1.5f); }
     }
     void mouseEnter (const MouseEvent&) override { repaint(); } void mouseExit (const MouseEvent&) override { repaint(); }
 };
 //==============================================================================
+/** Amp model menu: names with a short description. */
+struct ModelBox : ComboBox
+{
+    std::unique_ptr<APVTS::ComboBoxAttachment> att; MidiClick click;
+    ModelBox (VXProcessor& p, int id) : click (p, id, *this) { const auto n = StringArray::fromTokens (vx::kParams[id].choices, "|", ""); addItemList (n, 1); setTooltip (vx::kParams[id].tip); setTitle (String (vx::kParams[id].module) + " Model"); att = std::make_unique<APVTS::ComboBoxAttachment> (p.apvts, vx::kParams[id].id, *this); }
+};
 /** Amplifier front: glow behind the grille follows the output level. */
 struct RigView::AmpFace : Component
 {
-    VXProcessor& p; OwnedArray<Knob> k; float heat = 0; Image grille;
-    explicit AmpFace (VXProcessor& pr) : p (pr) { for (int i : { (int) vx::amp_drive, (int) vx::amp_low, (int) vx::amp_mid, (int) vx::amp_high, (int) vx::amp_pres, (int) vx::amp_out }) addAndMakeVisible (k.add (new Knob (p, i, 19))); }
-    void resized() override { auto r = getLocalBounds().withTrimmedTop (92).withTrimmedBottom (12).reduced (22, 0); const int w = r.getWidth() / 6; for (auto* q : k) q->setBounds (r.removeFromLeft (w).reduced (12, 0)); }
+    VXProcessor& p; OwnedArray<Knob> k; float heat = 0; ModelBox model { p, vx::amp_model };
+    explicit AmpFace (VXProcessor& pr) : p (pr) { for (int i : { (int) vx::amp_drive, (int) vx::amp_low, (int) vx::amp_mid, (int) vx::amp_high, (int) vx::amp_pres, (int) vx::amp_out }) addAndMakeVisible (k.add (new Knob (p, i, 19))); addAndMakeVisible (model); model.setJustificationType (Justification::centred); }
+    void resized() override { model.setBounds (Rectangle<int> (234, 32).withCentre ({ getWidth() / 2, 12 + 21 })); auto r = getLocalBounds().withTrimmedTop (92).withTrimmedBottom (12).reduced (22, 0); const int w = r.getWidth() / 6; for (auto* q : k) q->setBounds (r.removeFromLeft (w).reduced (12, 0)); }
     void paint (Graphics& g) override
     {
         const bool on = *p.apvts.getRawParameterValue ("amp_on") > 0.5f; auto r = getLocalBounds().toFloat(); g.setGradientFill (ColourGradient (Colour (0xff26292e), 0, 0, Colour (0xff17191c), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 8);
@@ -102,7 +124,7 @@ struct RigView::AmpFace : Component
         }
         g.setColour (Colour (0xff141518)); for (float x = win.getX(); x < win.getRight(); x += 9) g.fillRect (x, win.getY(), 4.5f, win.getHeight());
         g.restoreState(); g.setColour (Colours::black.withAlpha (0.7f)); g.drawRoundedRectangle (win, 5, 1.5f);
-        const auto plate = Rectangle<float> (210, 40).withCentre (win.getCentre()); g.setColour (Colour (0xff17191c)); g.fillRoundedRectangle (plate, 4); g.setColour (col::line); g.drawRoundedRectangle (plate, 4, 1); g.setColour (on ? col::text : col::faint); g.setFont (fonts::label (27)); g.drawText ("VX  FIVE STAGE", plate, Justification::centred);
+        const auto plate = Rectangle<float> (270, 58).withCentre (win.getCentre()); g.setColour (Colour (0xff17191c)); g.fillRoundedRectangle (plate, 4); g.setColour (col::line); g.drawRoundedRectangle (plate, 4, 1); g.setColour (on ? col::dim : col::faint); g.setFont (fonts::body (13.5f)); g.drawText (vx::AmpBank::about (model.getSelectedItemIndex()), plate.withTrimmedTop (38).withTrimmedBottom (3), Justification::centred);
         g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 8, 1);
     }
 };
@@ -139,7 +161,7 @@ struct RigView::Panel : Component
             Component* c = nullptr; if (vx::kParams[i].kind == vx::Kind::Float) c = knobs.add (new Knob (p, i, 16, (m == "EQ" && i != vx::eq_level) || (i >= vx::org_b1 && i <= vx::org_b9) || (i >= vx::sht_i1 && i <= vx::sht_i8))); else { c = vx::kParams[i].kind == vx::Kind::Choice ? (Component*) new Choice (p, i) : new Switch (p, i); controls.add (c); sides.push_back (c); }
             addAndMakeVisible (c);
         }
-        extra = m == "DI Match" ? di : m == "Auto Input" ? autoIn : m == "Gate" ? gate : m == "Chug" ? chug : m == "Pitch" ? pitch : m == "Cabinet" ? cab : m == "Parallel Amp" ? par : m == "EQ" ? eq : m == "Delay" ? dly : m.startsWith ("NAM") ? nam : m == "Organ" ? org : m == "Shutter" ? sht : nothing;
+        extra = m == "DI Match" ? di : m == "Auto Input" ? autoIn : m == "Gate" ? gate : m == "Chug" ? chug : m == "Pitch" ? pitch : m == "Cabinet" ? cab : m == "Parallel Amp" ? par : m == "EQ" ? eq : m == "Delay" ? dly : m.startsWith ("NAM") ? nam : m == "Organ" ? org : m == "Stutter-Shutter" ? sht : nothing;
         status.setFont (fonts::body (14)); status.setColour (Label::textColourId, col::dim); status.setJustificationType (Justification::centredLeft); status.setMinimumHorizontalScale (0.8f);
         if (extra == di || extra == cab || extra == par) addAndMakeVisible (plot);
         if (extra != nothing) addAndMakeVisible (status);
@@ -182,7 +204,7 @@ struct RigView::Panel : Component
             for (int i = 0; i < 16; ++i) knobs[i]->setBounds (Rectangle<float> ((float) r.getX() + w * (float) i, (float) r.getY(), w, (float) r.getHeight()).toNearestInt()); return;
         }
         if (extra == org) { faderPanel (r, 9, 46, 5, 1, 1); return; }
-        if (extra == sht) { status.setBounds (120, 13, 560, 26); faderPanel (r, 8, 44, 3, 2, 2); return; }
+        if (extra == sht) { status.setBounds (180, 13, 560, 26); faderPanel (r, 8, 42, 4, 2, 2); return; }
         if (extra == dly) status.setBounds (120, 13, 500, 26);
         else if (extra != nothing) { auto e = r.removeFromRight (extra == par ? 250 : 320); r.removeFromRight (20); status.setBounds (e.removeFromBottom (24)); if (extra == par) { namAct.setBounds (e.removeFromTop (30)); e.removeFromTop (6); } if (act.isVisible()) { act.setBounds (e.removeFromTop (32)); e.removeFromTop (8); } plot.setBounds (e); live = e; }
         if (! sides.empty()) { const int sw = extra == par ? 118 : 150; auto s = r.removeFromRight (sw); r.removeFromRight (16); for (auto* c : sides) { if (s.getHeight() < 32) { s = r.removeFromRight (extra == par ? sw : sw - 26); r.removeFromRight (16); } c->setBounds (s.removeFromTop (dynamic_cast<Choice*> (c) ? 58 : 32)); s.removeFromTop (8); } }
@@ -215,6 +237,7 @@ struct RigView::Panel : Component
         if (extra == par)
         {
             const bool cap = p.hasNam (3) && *p.apvts.getRawParameterValue ("pnam_on") > 0.5f; for (auto* k : knobs) { const int q = k->param; const bool own = q == vx::par_gain || q == vx::par_low || q == vx::par_mid || q == vx::par_high, theirs = q == vx::pnam_in || q == vx::pnam_out; k->setEnabled (own ? ! cap : theirs ? cap : true); k->setAlpha (k->isEnabled() ? 1.0f : 0.4f); }
+            for (auto* c : sides) if (auto* q = dynamic_cast<Choice*> (c); q != nullptr && q->param == vx::par_model) { q->setEnabled (! cap); q->setAlpha (cap ? 0.4f : 1.0f); }
             namAct.setButtonText (p.hasNam (3) ? "NAM: " + File (p.namPath (3)).getFileNameWithoutExtension() : String ("Load a NAM capture..."));
         }
         if (extra == cab || extra == par) if (irSeen != p.irVersion) { irSeen = p.irVersion; act.setButtonText (p.irName (slot())); plot.setIR (p.irCopy (slot())); }
@@ -455,7 +478,9 @@ struct SettingsPageC : Page
 //==============================================================================
 RigView::RigView (VXProcessor& pr, juce::AudioProcessorEditor& w) : proc (pr), window (w)
 {
-    for (auto* n : kChain) addAndMakeVisible (tiles.add (new Tile (*this, n)));
+    for (auto* n : { "Input", "DI Match", "Auto Input" }) addAndMakeVisible (tiles.add (new Tile (*this, n)));
+    for (auto m : proc.engine.getOrder()) addAndMakeVisible (tiles.add (new Tile (*this, vx::kModuleNames[m])));
+    addAndMakeVisible (tiles.add (new Tile (*this, "Output")));
     face = std::make_unique<AmpFace> (proc); addAndMakeVisible (*face);
     inMeter = std::make_unique<Meter> ("IN", &proc.engine.inPeak, nullptr); outMeter = std::make_unique<Meter> ("OUT", &proc.engine.outPeakL, &proc.engine.outPeakR); addAndMakeVisible (*inMeter); addAndMakeVisible (*outMeter); inMeter->setTooltip ("Level into the gate, after the automatic input gain. Click to clear the clip warning."); outMeter->setTooltip ("Output level, left and right.");
     addAndMakeVisible (fav); for (auto* x : { &prev, &next, &preset, &save, &a, &b, &copy, &cleanse, &tuner, &metro, &midiB, &riff, &settings }) addAndMakeVisible (x);
@@ -470,6 +495,26 @@ RigView::RigView (VXProcessor& pr, juce::AudioProcessorEditor& w) : proc (pr), w
 }
 RigView::~RigView() { proc.engine.playRiff (false); }
 void RigView::select (const String& m) { if (m == "Amplifier") return; current = m; panel = std::make_unique<Panel> (*this, m); addAndMakeVisible (*panel); if (overlay) overlay->toFront (false); resized(); panel->tick(); for (auto* t : tiles) t->repaint(); }
+Rectangle<int> RigView::slot (int i) const { const auto c = Rectangle<float> (18, 62, (float) getWidth() - 36, 84); const float w = c.getWidth() / (float) tiles.size(); return Rectangle<float> (c.getX() + w * (float) i, c.getY(), w, c.getHeight()).toNearestInt().reduced (1, 0); }
+void RigView::dragTile (Tile& t, int x)
+{
+    dragging = true; const int from = tiles.indexOf (&t), last = tiles.size() - 2; int to = kFixedStart; for (int i = kFixedStart; i <= last; ++i) if (std::abs (slot (i).getX() - x) < std::abs (slot (to).getX() - x)) to = i;
+    if (to != from) { tiles.move (from, to); for (int i = 0; i < tiles.size(); ++i) if (tiles[i] != &t) Desktop::getInstance().getAnimator().animateComponent (tiles[i], slot (i), 1.0f, 120, false, 1, 0); }
+    t.setTopLeftPosition (jlimit (slot (kFixedStart).getX(), slot (last).getX(), x), slot (0).getY() - 4);
+}
+void RigView::dropTile()
+{
+    vx::ChainOrder o {}; for (int i = 0; i < vx::kNumModules; ++i) o[(size_t) i] = (unsigned char) moduleOf (tiles[i + kFixedStart]->name);
+    proc.engine.setOrder (o); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); dragging = false; layoutChain (true);
+}
+void RigView::moveModule (const String& m, int to)
+{ for (int i = 0; i < tiles.size(); ++i) if (tiles[i]->name == m && moduleOf (m) >= 0) { tiles.move (i, kFixedStart + jlimit (0, vx::kNumModules - 1, to)); dropTile(); return; } }
+void RigView::resetOrder() { proc.engine.setOrder (vx::defaultOrder()); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); layoutChain (true); }
+void RigView::layoutChain (bool glide) // follows presets, A/B and sessions as well as dragging
+{
+    const auto o = proc.engine.getOrder(); for (int i = 0; i < vx::kNumModules; ++i) for (int k = i + kFixedStart; k < tiles.size() - 1; ++k) if (moduleOf (tiles[k]->name) == o[(size_t) i]) { tiles.move (k, i + kFixedStart); break; }
+    shownOrder = o; auto& an = Desktop::getInstance().getAnimator(); for (int i = 0; i < tiles.size(); ++i) if (glide) an.animateComponent (tiles[i], slot (i), 1.0f, 120, false, 1, 0); else { an.cancelAnimation (tiles[i], false); tiles[i]->setBounds (slot (i)); }
+}
 void RigView::step (int d) { proc.stepPreset (d); if (openPage == presetPage) open (presetPage); }
 void RigView::open (Page pg, VXProcessor::Slot s, int unit)
 {
@@ -486,6 +531,7 @@ void RigView::tick()
         for (auto& d : MidiInput::getAvailableDevices()) if (! h->deviceManager.isMidiInputDeviceEnabled (d.identifier)) h->deviceManager.setMidiInputDeviceEnabled (d.identifier, true);
    #endif
     face->heat += 0.25f * (jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (jmax (proc.engine.outPeakL.load(), proc.engine.outPeakR.load()), -60.0f) + 40) / 36) - face->heat); face->repaint (0, 0, face->getWidth(), 84);
+    if (! dragging && shownOrder != proc.engine.getOrder()) layoutChain();
     inMeter->tick (proc.engine.inClip.exchange (false)); outMeter->tick (false); if (panel) panel->tick(); if (overlay) static_cast<::Page*> (overlay.get())->tick(); for (auto* t : tiles) { const bool l = t->on() && ! t->cleansed(); if (l != t->lit) { t->lit = l; t->repaint(); if (t->name == "Amplifier") face->repaint(); } }
     const auto n = proc.presetName + (proc.isModified() ? " *" : ""); if (preset.getButtonText() != n) preset.setButtonText (n); fav.setToggleState (proc.presets.isFavorite (proc.presetName), dontSendNotification); a.setToggleState (proc.currentAB() == 0, dontSendNotification); b.setToggleState (proc.currentAB() == 1, dontSendNotification); copy.setButtonText (proc.currentAB() == 0 ? "A > B" : "B > A"); tuner.setToggleState (openPage == tunerPage, dontSendNotification); settings.setToggleState (openPage == settingsPage, dontSendNotification); midiB.setToggleState (openPage == midiPage || proc.midi.learning() >= 0, dontSendNotification); metro.setToggleState (openPage == metroPage || *proc.apvts.getRawParameterValue ("met_on") > 0.5f, dontSendNotification); riff.setToggleState (proc.engine.riffPlaying(), dontSendNotification);
     const bool want = *proc.apvts.getRawParameterValue ("tuner_on") > 0.5f; if (want && openPage != tunerPage) open (tunerPage); else if (! want && openPage == tunerPage) close(); // host automation
@@ -499,7 +545,7 @@ void RigView::resized()
 {
     auto r = getLocalBounds(); auto top = r.removeFromTop (58).reduced (0, 12).withTrimmedLeft (136).withTrimmedRight (20); const auto put = [&] (Component& c, int w, int gap) { c.setBounds (top.removeFromLeft (w)); top.removeFromLeft (gap); };
     put (prev, 32, 4); put (preset, 212, 4); put (next, 32, 8); put (fav, 34, 4); put (save, 56, 14); put (a, 34, 2); put (b, 34, 4); put (copy, 60, 10); settings.setBounds (top.removeFromRight (76)); top.removeFromRight (6); riff.setBounds (top.removeFromRight (78)); top.removeFromRight (6); midiB.setBounds (top.removeFromRight (50)); top.removeFromRight (6); metro.setBounds (top.removeFromRight (92)); top.removeFromRight (6); tuner.setBounds (top.removeFromRight (62)); top.removeFromRight (6); cleanse.setBounds (top.removeFromRight (74));
-    const auto below = r; auto chain = r.removeFromTop (92).reduced (18, 4); const float w = (float) chain.getWidth() / (float) tiles.size(); for (int i = 0; i < tiles.size(); ++i) tiles[i]->setBounds (Rectangle<float> ((float) chain.getX() + w * (float) i, (float) chain.getY(), w, (float) chain.getHeight()).toNearestInt().reduced (1, 0));
+    const auto below = r; r.removeFromTop (92); if (! dragging) layoutChain();
     r.removeFromTop (6); r.removeFromBottom (16); inMeter->setBounds (r.removeFromLeft (62)); outMeter->setBounds (r.removeFromRight (62)); face->setBounds (r.removeFromTop (278)); r.removeFromTop (12); if (panel) panel->setBounds (r); if (overlay) overlay->setBounds (below);
 }
 //==============================================================================
