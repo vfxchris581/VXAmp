@@ -1,0 +1,5749 @@
+{
+"format":"gravewake-bank",
+"version":1,
+"presets":[
+{
+"name":"Tight Chug Room",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Room",
+"decay":0.22969,
+"predelay":0.0,
+"mix":14.0,
+"tone":-5.0,
+"mod":5.0,
+"param1":0.22,
+"param2":0.55,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"room_type":"Studio",
+"early":70.0,
+"late":45.0
+}
+},
+{
+"name":"Drum Room Riffs",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Room",
+"decay":0.41759,
+"predelay":8.0,
+"mix":18.0,
+"tone":0.0,
+"mod":8.0,
+"param1":0.48,
+"param2":0.35,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"room_type":"Live Room",
+"early":65.0,
+"late":60.0
+}
+},
+{
+"name":"Vocal Booth Djent",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Room",
+"decay":0.07799,
+"predelay":0.0,
+"mix":12.0,
+"tone":-10.0,
+"mod":0.0,
+"param1":0.15,
+"param2":0.7,
+"guitar":"High Gain",
+"in_lowcut":180.0,
+"low_decay":0.6,
+"room_type":"Booth",
+"early":85.0,
+"late":25.0
+}
+},
+{
+"name":"Small Club Stack",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Room",
+"decay":0.48572,
+"predelay":6.0,
+"mix":20.0,
+"tone":-8.0,
+"mod":10.0,
+"param1":0.3,
+"param2":0.45,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"room_type":"Club",
+"early":60.0,
+"late":55.0,
+"high_decay":0.3
+}
+},
+{
+"name":"Gated Palm Mutes",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Nonlinear",
+"decay":0.28283,
+"predelay":0.0,
+"mix":22.0,
+"tone":-6.0,
+"mod":5.0,
+"param1":0.15,
+"param2":0.45,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"nl_shape":"Gate",
+"density":85.0,
+"damping":4200.0
+}
+},
+{
+"name":"Wide Gate Rhythm",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Nonlinear",
+"decay":0.41818,
+"predelay":4.0,
+"mix":20.0,
+"tone":-4.0,
+"mod":12.0,
+"param1":0.3,
+"param2":0.6,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"nl_shape":"Gate",
+"density":90.0,
+"width":140.0,
+"damping":5200.0
+}
+},
+{
+"name":"Industrial Slam",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Nonlinear",
+"decay":0.51421,
+"predelay":0.0,
+"mix":28.0,
+"tone":8.0,
+"mod":0.0,
+"param1":0.05,
+"param2":0.25,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"nl_shape":"Gate",
+"density":60.0,
+"drive":35.0,
+"damping":7500.0
+}
+},
+{
+"name":"Black Metal Basement",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Room",
+"decay":0.60549,
+"predelay":0.0,
+"mix":34.0,
+"tone":22.0,
+"mod":6.0,
+"param1":0.38,
+"param2":0.12,
+"guitar":"Off",
+"in_lowcut":220.0,
+"low_decay":0.6,
+"room_type":"Studio",
+"high_decay":0.7,
+"damping":9000.0,
+"early":80.0
+}
+},
+{
+"name":"Frozen Forest",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Hall",
+"decay":0.37357,
+"predelay":10.0,
+"mix":32.0,
+"tone":18.0,
+"mod":14.0,
+"param1":0.45,
+"param2":0.4,
+"guitar":"High Gain",
+"in_lowcut":240.0,
+"low_decay":0.6,
+"hall_type":"Concert",
+"high_decay":0.6,
+"damping":8500.0,
+"out_lowcut":180.0
+}
+},
+{
+"name":"Doom Hall Low End",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Hall",
+"decay":0.41501,
+"predelay":30.0,
+"mix":24.0,
+"tone":-18.0,
+"mod":10.0,
+"param1":0.6,
+"param2":0.35,
+"guitar":"Extended Range",
+"in_lowcut":140.0,
+"low_decay":0.8,
+"hall_type":"Arena",
+"duck":45.0,
+"duck_release":420.0
+}
+},
+{
+"name":"Sludge Warehouse",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Room",
+"decay":0.68828,
+"predelay":14.0,
+"mix":26.0,
+"tone":-15.0,
+"mod":8.0,
+"param1":0.88,
+"param2":0.25,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.7,
+"room_type":"Club",
+"drive":20.0
+}
+},
+{
+"name":"Rhythm Plate Glue",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Plate",
+"decay":0.18399,
+"predelay":12.0,
+"mix":14.0,
+"tone":-6.0,
+"mod":10.0,
+"param1":0.25,
+"param2":0.1,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"diffusion":80.0,
+"high_decay":0.35
+}
+},
+{
+"name":"Thrash Plate Snap",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Plate",
+"decay":0.13162,
+"predelay":0.0,
+"mix":17.0,
+"tone":10.0,
+"mod":5.0,
+"param1":0.15,
+"param2":0.22,
+"guitar":"High Gain",
+"in_lowcut":200.0,
+"low_decay":0.6,
+"diffusion":60.0
+}
+},
+{
+"name":"Ducked Riff Hall",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Hall",
+"decay":0.3212,
+"predelay":24.0,
+"mix":26.0,
+"tone":-8.0,
+"mod":12.0,
+"param1":0.4,
+"param2":0.45,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"duck":80.0,
+"duck_release":180.0
+}
+},
+{
+"name":"Breakdown Air",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Hall",
+"decay":0.35759,
+"predelay":45.0,
+"mix":22.0,
+"tone":-4.0,
+"mod":15.0,
+"param1":0.55,
+"param2":0.6,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"duck":65.0,
+"duck_release":350.0,
+"hall_type":"Arena"
+}
+},
+{
+"name":"Extended Range Space",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Room",
+"decay":0.45379,
+"predelay":5.0,
+"mix":18.0,
+"tone":-6.0,
+"mod":8.0,
+"param1":0.58,
+"param2":0.4,
+"guitar":"Extended Range",
+"in_lowcut":95.0,
+"low_decay":0.6,
+"out_lowcut":130.0
+}
+},
+{
+"name":"Concrete Rehearsal",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Reflections",
+"decay":0.3758,
+"predelay":0.0,
+"mix":20.0,
+"tone":2.0,
+"mod":5.0,
+"param1":0.35,
+"param2":0.3,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"refl_shape":"Studio",
+"refl_material":"Concrete",
+"early":70.0,
+"late":20.0,
+"density":60.0
+}
+},
+{
+"name":"Tiled Corridor Riff",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Reflections",
+"decay":0.43629,
+"predelay":0.0,
+"mix":24.0,
+"tone":12.0,
+"mod":4.0,
+"param1":0.28,
+"param2":0.55,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"refl_shape":"Corridor",
+"refl_material":"Glass",
+"early":65.0,
+"late":25.0,
+"refl_angle":25.0
+}
+},
+{
+"name":"Double Track Widener",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Reflections",
+"decay":0.04942,
+"predelay":0.0,
+"mix":30.0,
+"tone":0.0,
+"mod":10.0,
+"param1":0.12,
+"param2":0.45,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"refl_shape":"Studio",
+"refl_material":"Drywall",
+"early":75.0,
+"late":0.0,
+"density":25.0,
+"refl_angle":60.0,
+"width":160.0
+}
+},
+{
+"name":"Slapback Chug",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Magneto",
+"decay":0.08,
+"predelay":0.0,
+"mix":20.0,
+"tone":-10.0,
+"mod":10.0,
+"param1":0.14276,
+"param2":0.15,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"tape_heads":"1 Head",
+"tape_sat":45.0,
+"tape_low":180.0,
+"tape_high":4200.0
+}
+},
+{
+"name":"Reverse Riff Suck",
+"category":"Metal Rhythm",
+"params":{
+"engine":"Nonlinear",
+"decay":0.55879,
+"predelay":0.0,
+"mix":30.0,
+"tone":-3.0,
+"mod":10.0,
+"param1":0.45,
+"param2":0.55,
+"guitar":"High Gain",
+"in_lowcut":140.0,
+"low_decay":0.6,
+"nl_shape":"Reverse",
+"density":85.0,
+"damping":5000.0
+}
+},
+{
+"name":"Soaring Lead Hall",
+"category":"Metal Lead",
+"params":{
+"engine":"Hall",
+"decay":0.38836,
+"predelay":55.0,
+"mix":28.0,
+"tone":4.0,
+"mod":20.0,
+"param1":0.55,
+"param2":0.4,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"hall_type":"Concert",
+"duck":35.0,
+"duck_release":320.0
+}
+},
+{
+"name":"Arena Solo",
+"category":"Metal Lead",
+"params":{
+"engine":"Hall",
+"decay":0.4493,
+"predelay":80.0,
+"mix":30.0,
+"tone":0.0,
+"mod":18.0,
+"param1":0.7,
+"param2":0.5,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"hall_type":"Arena",
+"duck":40.0,
+"duck_release":450.0
+}
+},
+{
+"name":"Liquid Legato",
+"category":"Metal Lead",
+"params":{
+"engine":"Plate",
+"decay":0.46893,
+"predelay":40.0,
+"mix":27.0,
+"tone":-4.0,
+"mod":32.0,
+"param1":0.55,
+"param2":0.05,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"diffusion":85.0,
+"duck":25.0
+}
+},
+{
+"name":"Shred Clarity Plate",
+"category":"Metal Lead",
+"params":{
+"engine":"Plate",
+"decay":0.3635,
+"predelay":60.0,
+"mix":22.0,
+"tone":8.0,
+"mod":12.0,
+"param1":0.35,
+"param2":0.12,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"duck":55.0,
+"duck_release":220.0
+}
+},
+{
+"name":"Sweep Picking Space",
+"category":"Metal Lead",
+"params":{
+"engine":"Hall",
+"decay":0.31097,
+"predelay":70.0,
+"mix":24.0,
+"tone":6.0,
+"mod":15.0,
+"param1":0.45,
+"param2":0.55,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"duck":60.0,
+"duck_release":250.0,
+"low_decay":0.6
+}
+},
+{
+"name":"Neoclassical Cathedral",
+"category":"Metal Lead",
+"params":{
+"engine":"Hall",
+"decay":0.5231,
+"predelay":45.0,
+"mix":30.0,
+"tone":-6.0,
+"mod":14.0,
+"param1":0.68,
+"param2":0.58,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"hall_type":"Cathedral",
+"duck":45.0,
+"duck_release":600.0,
+"high_decay":0.45
+}
+},
+{
+"name":"Harmonic Scream Tail",
+"category":"Metal Lead",
+"params":{
+"engine":"Plate",
+"decay":0.57306,
+"predelay":25.0,
+"mix":34.0,
+"tone":10.0,
+"mod":22.0,
+"param1":0.6,
+"param2":0.28,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"plate_reso":40.0,
+"out_highcut":9000.0
+}
+},
+{
+"name":"Echo Lead Classic",
+"category":"Metal Lead",
+"params":{
+"engine":"Magneto",
+"decay":0.34,
+"predelay":0.0,
+"mix":28.0,
+"tone":-4.0,
+"mod":22.0,
+"param1":0.60453,
+"param2":0.2,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"tape_heads":"1 Head",
+"tape_sat":35.0,
+"out_lowcut":150.0
+}
+},
+{
+"name":"Dotted Lead Echo",
+"category":"Metal Lead",
+"params":{
+"engine":"Magneto",
+"decay":0.38,
+"predelay":0.0,
+"mix":27.0,
+"tone":0.0,
+"mod":18.0,
+"param1":0.67088,
+"param2":0.35,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"tape_heads":"2 Heads",
+"tape_spacing":"Dotted",
+"motion":35.0
+}
+},
+{
+"name":"Triplet Lead Tape",
+"category":"Metal Lead",
+"params":{
+"engine":"Magneto",
+"decay":0.3,
+"predelay":0.0,
+"mix":26.0,
+"tone":-6.0,
+"mod":24.0,
+"param1":0.64601,
+"param2":0.3,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"tape_heads":"3 Heads",
+"tape_spacing":"Triplet"
+}
+},
+{
+"name":"Melodic Death Lead",
+"category":"Metal Lead",
+"params":{
+"engine":"Hall",
+"decay":0.34023,
+"predelay":38.0,
+"mix":26.0,
+"tone":-10.0,
+"mod":18.0,
+"param1":0.42,
+"param2":0.35,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"high_decay":0.32,
+"duck":30.0
+}
+},
+{
+"name":"Djent Lead Cloud",
+"category":"Metal Lead",
+"params":{
+"engine":"Cloud",
+"decay":0.36735,
+"predelay":30.0,
+"mix":28.0,
+"tone":-8.0,
+"mod":30.0,
+"param1":0.595,
+"param2":0.55,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"cloud_spray":180.0,
+"cloud_pitch_mix":0.0,
+"duck":40.0
+}
+},
+{
+"name":"Octave Halo Lead",
+"category":"Metal Lead",
+"params":{
+"engine":"Shimmer",
+"decay":0.37277,
+"predelay":45.0,
+"mix":27.0,
+"tone":-12.0,
+"mod":25.0,
+"param1":0.35,
+"param2":0.25,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"shimmer_v1":"+12",
+"shimmer_blend":15.0,
+"duck":35.0,
+"duck_release":500.0
+}
+},
+{
+"name":"Fifth Halo Lead",
+"category":"Metal Lead",
+"params":{
+"engine":"Shimmer",
+"decay":0.33513,
+"predelay":50.0,
+"mix":26.0,
+"tone":-15.0,
+"mod":22.0,
+"param1":0.38,
+"param2":0.18,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"shimmer_v1":"+7",
+"shimmer_v2":"+12",
+"shimmer_blend":30.0,
+"duck":35.0
+}
+},
+{
+"name":"Tapping Room",
+"category":"Metal Lead",
+"params":{
+"engine":"Room",
+"decay":0.48572,
+"predelay":18.0,
+"mix":24.0,
+"tone":5.0,
+"mod":10.0,
+"param1":0.55,
+"param2":0.3,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"room_type":"Live Room",
+"duck":30.0
+}
+},
+{
+"name":"Wah Lead Plate",
+"category":"Metal Lead",
+"params":{
+"engine":"Plate",
+"decay":0.42255,
+"predelay":30.0,
+"mix":28.0,
+"tone":-8.0,
+"mod":28.0,
+"param1":0.48,
+"param2":0.15,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"out_highcut":7500.0,
+"high_decay":0.5
+}
+},
+{
+"name":"Dive Bomb Bloom",
+"category":"Metal Lead",
+"params":{
+"engine":"Bloom",
+"decay":0.48096,
+"predelay":10.0,
+"mix":32.0,
+"tone":-6.0,
+"mod":30.0,
+"param1":0.55,
+"param2":0.5,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"bloom_intensity":80.0,
+"duck":35.0,
+"duck_release":700.0
+}
+},
+{
+"name":"Stadium Slap Lead",
+"category":"Metal Lead",
+"params":{
+"engine":"Reflections",
+"decay":0.78354,
+"predelay":35.0,
+"mix":30.0,
+"tone":-4.0,
+"mod":12.0,
+"param1":0.85,
+"param2":0.65,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"refl_shape":"Shoebox Hall",
+"refl_material":"Brick",
+"early":65.0,
+"late":55.0
+}
+},
+{
+"name":"Choir Behind Lead",
+"category":"Metal Lead",
+"params":{
+"engine":"Chorale",
+"decay":0.38407,
+"predelay":45.0,
+"mix":24.0,
+"tone":-10.0,
+"mod":35.0,
+"param1":0.45,
+"param2":0.55,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"chorale_voices":6.0,
+"duck":45.0,
+"duck_release":600.0
+}
+},
+{
+"name":"Vibrato King",
+"category":"Metal Lead",
+"params":{
+"engine":"Plate",
+"decay":0.5,
+"predelay":35.0,
+"mix":30.0,
+"tone":2.0,
+"mod":65.0,
+"param1":0.5,
+"param2":0.08,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"mod_rate":1.6,
+"diffusion":80.0
+}
+},
+{
+"name":"Lead Gate Burst",
+"category":"Metal Lead",
+"params":{
+"engine":"Nonlinear",
+"decay":0.64956,
+"predelay":20.0,
+"mix":28.0,
+"tone":4.0,
+"mod":15.0,
+"param1":0.55,
+"param2":0.65,
+"guitar":"High Gain",
+"in_lowcut":160.0,
+"nl_shape":"Gate",
+"density":90.0,
+"width":150.0
+}
+},
+{
+"name":"Polyrhythm Room",
+"category":"Progressive Metal",
+"params":{
+"engine":"Room",
+"decay":0.35222,
+"predelay":4.0,
+"mix":18.0,
+"tone":3.0,
+"mod":8.0,
+"param1":0.35,
+"param2":0.45,
+"guitar":"High Gain",
+"in_lowcut":120.0,
+"room_type":"Studio",
+"early":75.0,
+"late":40.0
+}
+},
+{
+"name":"Odd Meter Hall",
+"category":"Progressive Metal",
+"params":{
+"engine":"Hall",
+"decay":0.33094,
+"predelay":32.0,
+"mix":25.0,
+"tone":0.0,
+"mod":16.0,
+"param1":0.5,
+"param2":0.48,
+"guitar":"High Gain",
+"in_lowcut":120.0,
+"duck":50.0,
+"duck_release":300.0
+}
+},
+{
+"name":"Clean To Heavy Bridge",
+"category":"Progressive Metal",
+"params":{
+"engine":"Hall",
+"decay":0.45954,
+"predelay":28.0,
+"mix":32.0,
+"tone":-6.0,
+"mod":24.0,
+"param1":0.62,
+"param2":0.42,
+"guitar":"Extended Range",
+"in_lowcut":120.0,
+"duck":55.0,
+"duck_release":550.0
+}
+},
+{
+"name":"Glass Arpeggio",
+"category":"Progressive Metal",
+"params":{
+"engine":"Plate",
+"decay":0.52718,
+"predelay":22.0,
+"mix":34.0,
+"tone":14.0,
+"mod":30.0,
+"param1":0.45,
+"param2":0.18,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"high_decay":0.65,
+"damping":8000.0
+}
+},
+{
+"name":"Interlude Shimmer",
+"category":"Progressive Metal",
+"params":{
+"engine":"Shimmer",
+"decay":0.48522,
+"predelay":40.0,
+"mix":38.0,
+"tone":-5.0,
+"mod":35.0,
+"param1":0.48,
+"param2":0.4,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"+7"
+}
+},
+{
+"name":"Space Rock Ostinato",
+"category":"Progressive Metal",
+"params":{
+"engine":"Magneto",
+"decay":0.48,
+"predelay":0.0,
+"mix":34.0,
+"tone":-4.0,
+"mod":28.0,
+"param1":0.72047,
+"param2":0.45,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"tape_heads":"4 Heads",
+"motion":45.0
+}
+},
+{
+"name":"Sine Wave Tides",
+"category":"Progressive Metal",
+"params":{
+"engine":"Hall",
+"decay":0.57123,
+"predelay":20.0,
+"mix":40.0,
+"tone":-14.0,
+"mod":60.0,
+"param1":0.75,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"mod_rate":0.25,
+"pre_mod":35.0
+}
+},
+{
+"name":"Hypercube Glow",
+"category":"Progressive Metal",
+"params":{
+"engine":"Cloud",
+"decay":0.50788,
+"predelay":35.0,
+"mix":36.0,
+"tone":-8.0,
+"mod":35.0,
+"param1":0.70819,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"cloud_pitch":"+12",
+"cloud_pitch_mix":18.0,
+"duck":30.0
+}
+},
+{
+"name":"Volume Knob Swell",
+"category":"Progressive Metal",
+"params":{
+"engine":"Swell",
+"decay":0.51904,
+"predelay":0.0,
+"mix":45.0,
+"tone":-6.0,
+"mod":28.0,
+"param1":0.56951,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"swell_curve":1.8,
+"motion":40.0
+}
+},
+{
+"name":"Atmospheric Djent Bed",
+"category":"Progressive Metal",
+"params":{
+"engine":"Bloom",
+"decay":0.56565,
+"predelay":15.0,
+"mix":30.0,
+"tone":-15.0,
+"mod":32.0,
+"param1":0.7,
+"param2":0.45,
+"guitar":"High Gain",
+"in_lowcut":120.0,
+"duck":70.0,
+"duck_release":500.0,
+"low_decay":0.5
+}
+},
+{
+"name":"Fractured Mirrors",
+"category":"Progressive Metal",
+"params":{
+"engine":"Reflections",
+"decay":0.59563,
+"predelay":0.0,
+"mix":35.0,
+"tone":10.0,
+"mod":18.0,
+"param1":0.6,
+"param2":0.75,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"refl_shape":"Corridor",
+"refl_material":"Glass",
+"refl_angle":-55.0,
+"width":150.0
+}
+},
+{
+"name":"Mechanical Heart",
+"category":"Progressive Metal",
+"params":{
+"engine":"Nonlinear",
+"decay":0.36673,
+"predelay":0.0,
+"mix":30.0,
+"tone":6.0,
+"mod":0.0,
+"param1":0.6,
+"param2":0.2,
+"guitar":"High Gain",
+"in_lowcut":120.0,
+"nl_shape":"Pulse",
+"density":45.0,
+"nl_feedback":35.0
+}
+},
+{
+"name":"Reverse Prelude",
+"category":"Progressive Metal",
+"params":{
+"engine":"Nonlinear",
+"decay":0.90397,
+"predelay":0.0,
+"mix":45.0,
+"tone":-4.0,
+"mod":18.0,
+"param1":0.65,
+"param2":0.75,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"nl_shape":"Reverse",
+"density":95.0
+}
+},
+{
+"name":"Baritone Depths",
+"category":"Progressive Metal",
+"params":{
+"engine":"Hall",
+"decay":0.50407,
+"predelay":25.0,
+"mix":30.0,
+"tone":-20.0,
+"mod":20.0,
+"param1":0.72,
+"param2":0.5,
+"guitar":"Extended Range",
+"in_lowcut":120.0,
+"hall_type":"Cathedral",
+"low_decay":1.1,
+"duck":40.0
+}
+},
+{
+"name":"Seven String Clean Wash",
+"category":"Progressive Metal",
+"params":{
+"engine":"Plate",
+"decay":0.58805,
+"predelay":18.0,
+"mix":36.0,
+"tone":-3.0,
+"mod":42.0,
+"param1":0.65,
+"param2":0.1,
+"guitar":"Extended Range",
+"in_lowcut":80.0,
+"mod_rate":0.5
+}
+},
+{
+"name":"Ghost Note Ambience",
+"category":"Progressive Metal",
+"params":{
+"engine":"Room",
+"decay":0.45379,
+"predelay":0.0,
+"mix":28.0,
+"tone":12.0,
+"mod":15.0,
+"param1":0.4,
+"param2":0.2,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"room_type":"Live Room",
+"early":85.0
+}
+},
+{
+"name":"Epic Outro",
+"category":"Progressive Metal",
+"params":{
+"engine":"Hall",
+"decay":0.66143,
+"predelay":35.0,
+"mix":38.0,
+"tone":-6.0,
+"mod":30.0,
+"param1":0.85,
+"param2":0.6,
+"guitar":"High Gain",
+"in_lowcut":120.0,
+"hall_type":"Arena",
+"duck":35.0,
+"duck_release":900.0
+}
+},
+{
+"name":"Synth Pad Guitar",
+"category":"Progressive Metal",
+"params":{
+"engine":"Chorale",
+"decay":0.5606,
+"predelay":10.0,
+"mix":48.0,
+"tone":-12.0,
+"mod":55.0,
+"param1":0.3,
+"param2":0.7,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"chorale_interval":"Oct Up/Down",
+"chorale_reg_mix":45.0
+}
+},
+{
+"name":"Tape Loop Verse",
+"category":"Progressive Metal",
+"params":{
+"engine":"Magneto",
+"decay":0.58,
+"predelay":0.0,
+"mix":32.0,
+"tone":-14.0,
+"mod":40.0,
+"param1":0.78878,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"tape_heads":"2 Heads",
+"tape_wow":55.0,
+"tape_high":3800.0
+}
+},
+{
+"name":"Stutter Gate Chords",
+"category":"Progressive Metal",
+"params":{
+"engine":"Nonlinear",
+"decay":0.1534,
+"predelay":0.0,
+"mix":40.0,
+"tone":8.0,
+"mod":5.0,
+"param1":0.1,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"nl_shape":"Gate",
+"density":100.0
+}
+},
+{
+"name":"Neural Drift",
+"category":"Progressive Metal",
+"params":{
+"engine":"Cloud",
+"decay":0.41637,
+"predelay":12.0,
+"mix":33.0,
+"tone":5.0,
+"mod":45.0,
+"param1":0.37017,
+"param2":0.4,
+"guitar":"Clean",
+"in_lowcut":120.0,
+"cloud_shift":5.0,
+"cloud_shift_mix":60.0,
+"cloud_spray":420.0
+}
+},
+{
+"name":"First Light",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.60997,
+"predelay":20.0,
+"mix":45.0,
+"tone":6.0,
+"mod":28.0,
+"param1":0.65,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"hall_type":"Concert",
+"high_decay":0.55
+}
+},
+{
+"name":"Slow Tide",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Bloom",
+"decay":0.66382,
+"predelay":10.0,
+"mix":50.0,
+"tone":-8.0,
+"mod":35.0,
+"param1":0.65,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"bloom_intensity":80.0
+}
+},
+{
+"name":"Paper Lanterns",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Cloud",
+"decay":0.56238,
+"predelay":25.0,
+"mix":48.0,
+"tone":8.0,
+"mod":30.0,
+"param1":0.63686,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"cloud_pitch":"+12",
+"cloud_pitch_mix":20.0
+}
+},
+{
+"name":"Drifting Snow",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Cloud",
+"decay":0.64456,
+"predelay":40.0,
+"mix":50.0,
+"tone":14.0,
+"mod":24.0,
+"param1":0.84137,
+"param2":0.7,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"cloud_spray":600.0,
+"cloud_pitch_mix":8.0,
+"high_decay":0.6,
+"damping":9000.0
+}
+},
+{
+"name":"Warm Fog",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.63217,
+"predelay":15.0,
+"mix":46.0,
+"tone":-32.0,
+"mod":26.0,
+"param1":0.58,
+"param2":0.62,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"high_decay":0.22,
+"damping":3000.0,
+"low_decay":1.2
+}
+},
+{
+"name":"Lake At Night",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.71298,
+"predelay":30.0,
+"mix":44.0,
+"tone":-12.0,
+"mod":38.0,
+"param1":0.75,
+"param2":0.05,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"mod_rate":0.35,
+"diffusion":85.0
+}
+},
+{
+"name":"Breathing Room",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Swell",
+"decay":0.60373,
+"predelay":0.0,
+"mix":55.0,
+"tone":-4.0,
+"mod":30.0,
+"param1":0.70609,
+"param2":0.65,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"motion":55.0,
+"swell_fall":1.2
+}
+},
+{
+"name":"Tidal Pool",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Bloom",
+"decay":0.55124,
+"predelay":0.0,
+"mix":48.0,
+"tone":2.0,
+"mod":50.0,
+"param1":0.45,
+"param2":0.65,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"mod_rate":0.3
+}
+},
+{
+"name":"Aurora Bed",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.62723,
+"predelay":30.0,
+"mix":46.0,
+"tone":-8.0,
+"mod":40.0,
+"param1":0.4,
+"param2":0.45,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"shimmer_v1":"+12",
+"shimmer_tone":5000.0
+}
+},
+{
+"name":"Soft Focus",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Chorale",
+"decay":0.53332,
+"predelay":20.0,
+"mix":44.0,
+"tone":-10.0,
+"mod":45.0,
+"param1":0.25,
+"param2":0.35,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"chorale_voices":8.0,
+"motion":50.0
+}
+},
+{
+"name":"Lunar Surface",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.72333,
+"predelay":60.0,
+"mix":50.0,
+"tone":-4.0,
+"mod":18.0,
+"param1":0.9,
+"param2":0.7,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"hall_type":"Arena",
+"low_decay":0.7
+}
+},
+{
+"name":"Rain On Glass",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Magneto",
+"decay":0.62,
+"predelay":0.0,
+"mix":44.0,
+"tone":10.0,
+"mod":30.0,
+"param1":0.53888,
+"param2":0.7,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"tape_heads":"4 Heads",
+"tape_spacing":"Golden",
+"motion":60.0,
+"tape_high":7500.0
+}
+},
+{
+"name":"Weightless",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Cloud",
+"decay":0.70594,
+"predelay":20.0,
+"mix":55.0,
+"tone":-2.0,
+"mod":42.0,
+"param1":0.76757,
+"param2":0.8,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"motion":65.0,
+"cloud_spray":900.0
+}
+},
+{
+"name":"Dust And Sunlight",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.63162,
+"predelay":12.0,
+"mix":40.0,
+"tone":18.0,
+"mod":34.0,
+"param1":0.4,
+"param2":0.14,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"high_decay":0.7,
+"damping":9500.0
+}
+},
+{
+"name":"Undertow",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Bloom",
+"decay":0.62574,
+"predelay":0.0,
+"mix":50.0,
+"tone":-24.0,
+"mod":40.0,
+"param1":0.8,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"low_decay":1.3,
+"high_decay":0.25
+}
+},
+{
+"name":"Distant Radio",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Magneto",
+"decay":0.55,
+"predelay":0.0,
+"mix":42.0,
+"tone":-20.0,
+"mod":45.0,
+"param1":0.83432,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"tape_wow":65.0,
+"tape_high":2600.0,
+"tape_low":260.0
+}
+},
+{
+"name":"Moss Garden",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Room",
+"decay":0.77331,
+"predelay":12.0,
+"mix":42.0,
+"tone":-10.0,
+"mod":30.0,
+"param1":0.95,
+"param2":0.15,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"room_type":"Live Room",
+"diffusion":85.0,
+"high_decay":0.5
+}
+},
+{
+"name":"Pale Horizon",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.55644,
+"predelay":45.0,
+"mix":42.0,
+"tone":10.0,
+"mod":22.0,
+"param1":0.48,
+"param2":0.75,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"high_decay":0.65,
+"out_lowcut":120.0
+}
+},
+{
+"name":"Sleepwalker",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Swell",
+"decay":0.64565,
+"predelay":0.0,
+"mix":58.0,
+"tone":-14.0,
+"mod":36.0,
+"param1":0.81946,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"swell_curve":2.4,
+"motion":35.0
+}
+},
+{
+"name":"Halo Of Dust",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.5606,
+"predelay":15.0,
+"mix":42.0,
+"tone":4.0,
+"mod":30.0,
+"param1":0.28,
+"param2":0.3,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"shimmer_v1":"+19",
+"shimmer_v2":"+12",
+"shimmer_blend":45.0
+}
+},
+{
+"name":"Northern Station",
+"category":"Ambient Guitar",
+"params":{
+"engine":"Reflections",
+"decay":0.93951,
+"predelay":20.0,
+"mix":45.0,
+"tone":-6.0,
+"mod":20.0,
+"param1":0.92,
+"param2":0.8,
+"guitar":"Clean",
+"in_lowcut":90.0,
+"refl_shape":"Shoebox Hall",
+"refl_material":"Wood",
+"late":95.0,
+"early":50.0
+}
+},
+{
+"name":"Classic Octave",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.42446,
+"predelay":25.0,
+"mix":38.0,
+"tone":0.0,
+"mod":28.0,
+"param1":0.5,
+"param2":0.35,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"Off"
+}
+},
+{
+"name":"Celestial Organ",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.5606,
+"predelay":15.0,
+"mix":45.0,
+"tone":-6.0,
+"mod":32.0,
+"param1":0.65,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"-12",
+"shimmer_blend":60.0
+}
+},
+{
+"name":"Fifth Dimension",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.50239,
+"predelay":20.0,
+"mix":42.0,
+"tone":-4.0,
+"mod":26.0,
+"param1":0.55,
+"param2":0.4,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+7",
+"shimmer_v2":"+12",
+"shimmer_blend":70.0
+}
+},
+{
+"name":"Gentle Sparkle",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.32109,
+"predelay":30.0,
+"mix":30.0,
+"tone":4.0,
+"mod":22.0,
+"param1":0.22,
+"param2":0.15,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"+24",
+"shimmer_blend":20.0
+}
+},
+{
+"name":"Ice Cathedral",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.66293,
+"predelay":40.0,
+"mix":48.0,
+"tone":10.0,
+"mod":20.0,
+"param1":0.6,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"+19",
+"shimmer_tone":11000.0,
+"low_decay":0.6
+}
+},
+{
+"name":"Velvet Octave",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.46668,
+"predelay":10.0,
+"mix":38.0,
+"tone":-28.0,
+"mod":35.0,
+"param1":0.58,
+"param2":0.3,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"Off",
+"shimmer_tone":2600.0
+}
+},
+{
+"name":"Deep Submarine",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.53332,
+"predelay":20.0,
+"mix":40.0,
+"tone":-22.0,
+"mod":30.0,
+"param1":0.6,
+"param2":0.35,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"-12",
+"shimmer_v2":"-24",
+"shimmer_blend":25.0,
+"low_decay":0.8
+}
+},
+{
+"name":"Rising Fourths",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.48522,
+"predelay":18.0,
+"mix":40.0,
+"tone":2.0,
+"mod":25.0,
+"param1":0.5,
+"param2":0.45,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+5",
+"shimmer_v2":"+12",
+"shimmer_blend":40.0
+}
+},
+{
+"name":"Harmonic Ladder",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.585,
+"predelay":0.0,
+"mix":44.0,
+"tone":-10.0,
+"mod":28.0,
+"param1":0.45,
+"param2":0.85,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+7",
+"shimmer_v2":"Off",
+"shimmer_tone":6000.0
+}
+},
+{
+"name":"Twelve String Sky",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.25446,
+"predelay":0.0,
+"mix":34.0,
+"tone":8.0,
+"mod":40.0,
+"param1":0.75,
+"param2":0.05,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"+12",
+"shimmer_detune":18.0,
+"shimmer_spread":100.0
+}
+},
+{
+"name":"Broken Music Box",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.37277,
+"predelay":60.0,
+"mix":36.0,
+"tone":16.0,
+"mod":55.0,
+"param1":0.7,
+"param2":0.25,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+24",
+"shimmer_v2":"+19",
+"shimmer_detune":22.0,
+"mod_rate":2.2
+}
+},
+{
+"name":"Angel Choir",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.60707,
+"predelay":25.0,
+"mix":46.0,
+"tone":-8.0,
+"mod":45.0,
+"param1":0.62,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"+7",
+"shimmer_blend":50.0,
+"shimmer_detune":12.0
+}
+},
+{
+"name":"Half Speed Dream",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.57312,
+"predelay":10.0,
+"mix":48.0,
+"tone":-16.0,
+"mod":38.0,
+"param1":0.7,
+"param2":0.45,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"-12",
+"shimmer_v2":"+12",
+"shimmer_blend":35.0
+}
+},
+{
+"name":"Minor Glow",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.44653,
+"predelay":35.0,
+"mix":34.0,
+"tone":-10.0,
+"mod":24.0,
+"param1":0.35,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"-5",
+"shimmer_v2":"+7",
+"shimmer_blend":55.0
+}
+},
+{
+"name":"Endless Staircase",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.74554,
+"predelay":0.0,
+"mix":50.0,
+"tone":-14.0,
+"mod":30.0,
+"param1":0.4,
+"param2":0.95,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+5",
+"shimmer_v2":"-5",
+"shimmer_blend":80.0
+}
+},
+{
+"name":"Crystal Cave",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.46668,
+"predelay":45.0,
+"mix":40.0,
+"tone":22.0,
+"mod":18.0,
+"param1":0.48,
+"param2":0.28,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+19",
+"shimmer_v2":"+24",
+"shimmer_blend":30.0,
+"shimmer_tone":13000.0,
+"diffusion":50.0
+}
+},
+{
+"name":"Choir Loft Octaves",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Chorale",
+"decay":0.51837,
+"predelay":20.0,
+"mix":42.0,
+"tone":-4.0,
+"mod":40.0,
+"param1":0.6,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"chorale_interval":"+ Octave",
+"chorale_reg_mix":65.0
+}
+},
+{
+"name":"Pitched Snowfall",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Cloud",
+"decay":0.53665,
+"predelay":20.0,
+"mix":44.0,
+"tone":6.0,
+"mod":28.0,
+"param1":0.54754,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"cloud_pitch":"+12",
+"cloud_pitch_mix":60.0,
+"cloud_spray":500.0
+}
+},
+{
+"name":"Fifths In The Fog",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Cloud",
+"decay":0.58566,
+"predelay":15.0,
+"mix":46.0,
+"tone":-12.0,
+"mod":34.0,
+"param1":0.79391,
+"param2":0.65,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"cloud_pitch":"+7",
+"cloud_pitch_mix":45.0
+}
+},
+{
+"name":"Swelling Octaves",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.53332,
+"predelay":120.0,
+"mix":45.0,
+"tone":-6.0,
+"mod":32.0,
+"param1":0.68,
+"param2":0.42,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"+5",
+"shimmer_blend":25.0,
+"pre_mod":20.0
+}
+},
+{
+"name":"Thin Air",
+"category":"Shimmer Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.40005,
+"predelay":22.0,
+"mix":32.0,
+"tone":12.0,
+"mod":20.0,
+"param1":0.42,
+"param2":0.2,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"out_lowcut":300.0,
+"low_decay":0.4,
+"shimmer_tone":10000.0
+}
+},
+{
+"name":"Everyday Clean",
+"category":"Clean Guitar",
+"params":{
+"engine":"Room",
+"decay":0.45379,
+"predelay":6.0,
+"mix":22.0,
+"tone":4.0,
+"mod":10.0,
+"param1":0.45,
+"param2":0.3,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"room_type":"Studio"
+}
+},
+{
+"name":"Silk Plate",
+"category":"Clean Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.38908,
+"predelay":18.0,
+"mix":24.0,
+"tone":2.0,
+"mod":22.0,
+"param1":0.45,
+"param2":0.04,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"diffusion":82.0
+}
+},
+{
+"name":"Fingerstyle Parlor",
+"category":"Clean Guitar",
+"params":{
+"engine":"Room",
+"decay":0.3758,
+"predelay":0.0,
+"mix":24.0,
+"tone":-4.0,
+"mod":6.0,
+"param1":0.35,
+"param2":0.45,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"room_type":"Studio",
+"early":80.0,
+"diffusion":60.0
+}
+},
+{
+"name":"Jazz Club Corner",
+"category":"Clean Guitar",
+"params":{
+"engine":"Room",
+"decay":0.54012,
+"predelay":8.0,
+"mix":20.0,
+"tone":-22.0,
+"mod":8.0,
+"param1":0.25,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"room_type":"Club",
+"high_decay":0.3
+}
+},
+{
+"name":"Funk Snap",
+"category":"Clean Guitar",
+"params":{
+"engine":"Room",
+"decay":0.1879,
+"predelay":0.0,
+"mix":16.0,
+"tone":12.0,
+"mod":0.0,
+"param1":0.2,
+"param2":0.35,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"room_type":"Booth",
+"early":90.0,
+"late":30.0
+}
+},
+{
+"name":"Chorus Plate 84",
+"category":"Clean Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.46893,
+"predelay":10.0,
+"mix":30.0,
+"tone":12.0,
+"mod":72.0,
+"param1":0.5,
+"param2":0.1,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"mod_rate":1.1,
+"high":2.0
+}
+},
+{
+"name":"Country Slap",
+"category":"Clean Guitar",
+"params":{
+"engine":"Magneto",
+"decay":0.05,
+"predelay":0.0,
+"mix":24.0,
+"tone":8.0,
+"mod":12.0,
+"param1":0.21012,
+"param2":0.05,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"tape_heads":"1 Head",
+"tape_sat":25.0,
+"tape_high":6500.0
+}
+},
+{
+"name":"Surf Lite",
+"category":"Clean Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.46276,
+"predelay":0.0,
+"mix":26.0,
+"tone":6.0,
+"mod":10.0,
+"param1":0.35,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"spring_drip":60.0,
+"spring_count":"2 Springs"
+}
+},
+{
+"name":"Open Tuning Air",
+"category":"Clean Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.38836,
+"predelay":25.0,
+"mix":28.0,
+"tone":8.0,
+"mod":18.0,
+"param1":0.48,
+"param2":0.45,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"high_decay":0.6
+}
+},
+{
+"name":"Neo Soul Haze",
+"category":"Clean Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.43265,
+"predelay":24.0,
+"mix":28.0,
+"tone":-18.0,
+"mod":45.0,
+"param1":0.55,
+"param2":0.06,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"high_decay":0.28,
+"mod_rate":0.8
+}
+},
+{
+"name":"Acoustic Stage",
+"category":"Clean Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.28877,
+"predelay":20.0,
+"mix":20.0,
+"tone":2.0,
+"mod":8.0,
+"param1":0.4,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"low_decay":0.7,
+"out_lowcut":120.0
+}
+},
+{
+"name":"Nylon In Stone",
+"category":"Clean Guitar",
+"params":{
+"engine":"Reflections",
+"decay":0.71541,
+"predelay":4.0,
+"mix":28.0,
+"tone":-4.0,
+"mod":6.0,
+"param1":0.45,
+"param2":0.4,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"refl_shape":"Shoebox Hall",
+"refl_material":"Brick",
+"late":45.0
+}
+},
+{
+"name":"Bright Capo Hall",
+"category":"Clean Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.4271,
+"predelay":35.0,
+"mix":30.0,
+"tone":16.0,
+"mod":20.0,
+"param1":0.55,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"high_decay":0.75,
+"damping":9000.0
+}
+},
+{
+"name":"Volume Pedal Clean",
+"category":"Clean Guitar",
+"params":{
+"engine":"Swell",
+"decay":0.38774,
+"predelay":0.0,
+"mix":40.0,
+"tone":2.0,
+"mod":24.0,
+"param1":0.38342,
+"param2":0.7,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"swell_mode":"Dry + Reverb"
+}
+},
+{
+"name":"Ballad Verse",
+"category":"Clean Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.40213,
+"predelay":40.0,
+"mix":30.0,
+"tone":-8.0,
+"mod":24.0,
+"param1":0.52,
+"param2":0.45,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"high_decay":0.42
+}
+},
+{
+"name":"Double Stop Diner",
+"category":"Clean Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.36673,
+"predelay":0.0,
+"mix":22.0,
+"tone":-4.0,
+"mod":5.0,
+"param1":0.28,
+"param2":0.48,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"spring_count":"3 Springs",
+"spring_color":40.0
+}
+},
+{
+"name":"Clean Arp Echo",
+"category":"Clean Guitar",
+"params":{
+"engine":"Magneto",
+"decay":0.28,
+"predelay":0.0,
+"mix":26.0,
+"tone":4.0,
+"mod":24.0,
+"param1":0.56932,
+"param2":0.25,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"tape_heads":"2 Heads",
+"tape_spacing":"Dotted",
+"tape_high":7000.0
+}
+},
+{
+"name":"Piezo Sweetener",
+"category":"Clean Guitar",
+"params":{
+"engine":"Room",
+"decay":0.32638,
+"predelay":3.0,
+"mix":22.0,
+"tone":-14.0,
+"mod":12.0,
+"param1":0.5,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"room_type":"Live Room",
+"out_highcut":8000.0,
+"high":-3.0
+}
+},
+{
+"name":"Wide Chorus Room",
+"category":"Clean Guitar",
+"params":{
+"engine":"Room",
+"decay":0.51428,
+"predelay":10.0,
+"mix":28.0,
+"tone":6.0,
+"mod":80.0,
+"param1":0.6,
+"param2":0.25,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"room_type":"Live Room",
+"width":150.0,
+"mod_rate":0.9
+}
+},
+{
+"name":"Vowel Clean",
+"category":"Clean Guitar",
+"params":{
+"engine":"Chorale",
+"decay":0.25446,
+"predelay":12.0,
+"mix":26.0,
+"tone":0.0,
+"mod":30.0,
+"param1":0.5,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"chorale_voices":4.0
+}
+},
+{
+"name":"Late Night Tremolo Bed",
+"category":"Clean Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.47856,
+"predelay":15.0,
+"mix":32.0,
+"tone":-20.0,
+"mod":34.0,
+"param1":0.6,
+"param2":0.58,
+"guitar":"Clean",
+"in_lowcut":80.0,
+"high_decay":0.3,
+"pre_mod":60.0,
+"pre_mod_rate":4.5
+}
+},
+{
+"name":"Crescendo Hall",
+"category":"Post-Rock",
+"params":{
+"engine":"Hall",
+"decay":0.54046,
+"predelay":30.0,
+"mix":40.0,
+"tone":4.0,
+"mod":25.0,
+"param1":0.7,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"hall_type":"Arena",
+"high_decay":0.55
+}
+},
+{
+"name":"Tremolo Picked Sky",
+"category":"Post-Rock",
+"params":{
+"engine":"Hall",
+"decay":0.58499,
+"predelay":20.0,
+"mix":44.0,
+"tone":12.0,
+"mod":22.0,
+"param1":0.65,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"high_decay":0.65,
+"damping":8000.0,
+"out_lowcut":160.0
+}
+},
+{
+"name":"Quiet Loud Quiet",
+"category":"Post-Rock",
+"params":{
+"engine":"Plate",
+"decay":0.60206,
+"predelay":25.0,
+"mix":36.0,
+"tone":0.0,
+"mod":28.0,
+"param1":0.62,
+"param2":0.1,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"duck":30.0,
+"duck_release":800.0
+}
+},
+{
+"name":"Explosion Tail",
+"category":"Post-Rock",
+"params":{
+"engine":"Hall",
+"decay":0.62138,
+"predelay":0.0,
+"mix":42.0,
+"tone":-6.0,
+"mod":20.0,
+"param1":0.82,
+"param2":0.4,
+"guitar":"High Gain",
+"in_lowcut":100.0,
+"hall_type":"Arena",
+"drive":15.0
+}
+},
+{
+"name":"Icelandic Bow",
+"category":"Post-Rock",
+"params":{
+"engine":"Swell",
+"decay":0.62574,
+"predelay":0.0,
+"mix":55.0,
+"tone":6.0,
+"mod":30.0,
+"param1":0.65657,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"motion":40.0,
+"swell_curve":1.2
+}
+},
+{
+"name":"Letters Home",
+"category":"Post-Rock",
+"params":{
+"engine":"Magneto",
+"decay":0.52,
+"predelay":0.0,
+"mix":38.0,
+"tone":-8.0,
+"mod":26.0,
+"param1":0.68261,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"tape_heads":"2 Heads",
+"tape_spacing":"Dotted"
+}
+},
+{
+"name":"Glockenspiel Ghost",
+"category":"Post-Rock",
+"params":{
+"engine":"Shimmer",
+"decay":0.50239,
+"predelay":20.0,
+"mix":38.0,
+"tone":10.0,
+"mod":24.0,
+"param1":0.32,
+"param2":0.35,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"+24",
+"shimmer_blend":30.0
+}
+},
+{
+"name":"Ruined Church",
+"category":"Post-Rock",
+"params":{
+"engine":"Hall",
+"decay":0.59787,
+"predelay":50.0,
+"mix":44.0,
+"tone":-12.0,
+"mod":15.0,
+"param1":0.72,
+"param2":0.72,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"hall_type":"Cathedral",
+"low_decay":1.2
+}
+},
+{
+"name":"Marching Skies",
+"category":"Post-Rock",
+"params":{
+"engine":"Bloom",
+"decay":0.51904,
+"predelay":0.0,
+"mix":40.0,
+"tone":4.0,
+"mod":28.0,
+"param1":0.4,
+"param2":0.45,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"bloom_intensity":65.0
+}
+},
+{
+"name":"Dying Signal",
+"category":"Post-Rock",
+"params":{
+"engine":"Magneto",
+"decay":0.72,
+"predelay":0.0,
+"mix":42.0,
+"tone":-22.0,
+"mod":50.0,
+"param1":0.75876,
+"param2":0.4,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"tape_sat":65.0,
+"tape_wow":60.0,
+"tape_high":2800.0
+}
+},
+{
+"name":"Long Walk",
+"category":"Post-Rock",
+"params":{
+"engine":"Cloud",
+"decay":0.53665,
+"predelay":30.0,
+"mix":42.0,
+"tone":-4.0,
+"mod":30.0,
+"param1":0.73912,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"cloud_pitch_mix":5.0
+}
+},
+{
+"name":"Two Guitars One Room",
+"category":"Post-Rock",
+"params":{
+"engine":"Reflections",
+"decay":0.67362,
+"predelay":0.0,
+"mix":34.0,
+"tone":4.0,
+"mod":12.0,
+"param1":0.7,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"refl_shape":"Studio",
+"refl_material":"Wood",
+"refl_angle":-40.0,
+"late":60.0
+}
+},
+{
+"name":"Snow Blind",
+"category":"Post-Rock",
+"params":{
+"engine":"Hall",
+"decay":0.6788,
+"predelay":15.0,
+"mix":50.0,
+"tone":24.0,
+"mod":30.0,
+"param1":0.8,
+"param2":0.68,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"high_decay":0.85,
+"damping":12000.0,
+"out_lowcut":240.0
+}
+},
+{
+"name":"Fading Polaroid",
+"category":"Post-Rock",
+"params":{
+"engine":"Plate",
+"decay":0.55133,
+"predelay":18.0,
+"mix":38.0,
+"tone":-20.0,
+"mod":58.0,
+"param1":0.55,
+"param2":0.18,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"mod_rate":0.45,
+"drive":20.0,
+"high_decay":0.3
+}
+},
+{
+"name":"Bowed Metal",
+"category":"Post-Rock",
+"params":{
+"engine":"Plate",
+"decay":0.6679,
+"predelay":0.0,
+"mix":42.0,
+"tone":8.0,
+"mod":20.0,
+"param1":0.7,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"plate_reso":55.0
+}
+},
+{
+"name":"Mountain Pass",
+"category":"Post-Rock",
+"params":{
+"engine":"Magneto",
+"decay":0.45,
+"predelay":60.0,
+"mix":40.0,
+"tone":0.0,
+"mod":20.0,
+"param1":0.86776,
+"param2":0.65,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"tape_heads":"3 Heads",
+"tape_spacing":"Golden"
+}
+},
+{
+"name":"Distorted Horizon",
+"category":"Post-Rock",
+"params":{
+"engine":"Hall",
+"decay":0.5231,
+"predelay":10.0,
+"mix":40.0,
+"tone":-4.0,
+"mod":24.0,
+"param1":0.6,
+"param2":0.45,
+"guitar":"High Gain",
+"in_lowcut":100.0,
+"drive":60.0
+}
+},
+{
+"name":"Rebuild",
+"category":"Post-Rock",
+"params":{
+"engine":"Nonlinear",
+"decay":0.97095,
+"predelay":0.0,
+"mix":46.0,
+"tone":4.0,
+"mod":20.0,
+"param1":0.7,
+"param2":0.8,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"nl_shape":"Ramp",
+"density":95.0
+}
+},
+{
+"name":"Last Encore",
+"category":"Post-Rock",
+"params":{
+"engine":"Hall",
+"decay":0.48743,
+"predelay":42.0,
+"mix":36.0,
+"tone":2.0,
+"mod":18.0,
+"param1":0.66,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"duck":40.0,
+"duck_release":600.0
+}
+},
+{
+"name":"Aftershock",
+"category":"Post-Rock",
+"params":{
+"engine":"Bloom",
+"decay":0.59179,
+"predelay":0.0,
+"mix":44.0,
+"tone":-18.0,
+"mod":35.0,
+"param1":0.75,
+"param2":0.7,
+"guitar":"High Gain",
+"in_lowcut":100.0,
+"low_decay":0.7
+}
+},
+{
+"name":"Faint Lights",
+"category":"Post-Rock",
+"params":{
+"engine":"Chorale",
+"decay":0.48522,
+"predelay":30.0,
+"mix":38.0,
+"tone":8.0,
+"mod":38.0,
+"param1":0.7,
+"param2":0.3,
+"guitar":"Clean",
+"in_lowcut":100.0,
+"chorale_voices":8.0,
+"high_decay":0.55
+}
+},
+{
+"name":"Reverse Glide",
+"category":"Shoegaze",
+"params":{
+"engine":"Nonlinear",
+"decay":0.69413,
+"predelay":0.0,
+"mix":60.0,
+"tone":4.0,
+"mod":45.0,
+"param1":0.45,
+"param2":0.8,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"nl_shape":"Reverse",
+"density":95.0,
+"mod_rate":0.8
+}
+},
+{
+"name":"Lovelorn Wash",
+"category":"Shoegaze",
+"params":{
+"engine":"Nonlinear",
+"decay":0.77957,
+"predelay":0.0,
+"mix":65.0,
+"tone":-6.0,
+"mod":60.0,
+"param1":0.35,
+"param2":0.9,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"nl_shape":"Reverse",
+"nl_feedback":25.0,
+"drive":25.0,
+"mod_rate":0.6
+}
+},
+{
+"name":"Pink Haze",
+"category":"Shoegaze",
+"params":{
+"engine":"Plate",
+"decay":0.61092,
+"predelay":0.0,
+"mix":50.0,
+"tone":10.0,
+"mod":70.0,
+"param1":0.6,
+"param2":0.15,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"mod_rate":0.9,
+"drive":30.0
+}
+},
+{
+"name":"Wall Of Petals",
+"category":"Shoegaze",
+"params":{
+"engine":"Hall",
+"decay":0.55644,
+"predelay":0.0,
+"mix":52.0,
+"tone":-4.0,
+"mod":55.0,
+"param1":0.68,
+"param2":0.6,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"drive":40.0,
+"mod_rate":0.5
+}
+},
+{
+"name":"Slow Dive Down",
+"category":"Shoegaze",
+"params":{
+"engine":"Hall",
+"decay":0.59787,
+"predelay":15.0,
+"mix":48.0,
+"tone":-12.0,
+"mod":50.0,
+"param1":0.74,
+"param2":0.65,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"mod_rate":0.3
+}
+},
+{
+"name":"Melted Tape",
+"category":"Shoegaze",
+"params":{
+"engine":"Magneto",
+"decay":0.65,
+"predelay":0.0,
+"mix":50.0,
+"tone":-10.0,
+"mod":75.0,
+"param1":0.5,
+"param2":0.75,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"tape_wow":90.0,
+"tape_flutter":50.0,
+"tape_sat":60.0
+}
+},
+{
+"name":"Candy Fuzz",
+"category":"Shoegaze",
+"params":{
+"engine":"Plate",
+"decay":0.48502,
+"predelay":0.0,
+"mix":44.0,
+"tone":20.0,
+"mod":48.0,
+"param1":0.35,
+"param2":0.35,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"drive":70.0,
+"high":2.0
+}
+},
+{
+"name":"Drowned World",
+"category":"Shoegaze",
+"params":{
+"engine":"Cloud",
+"decay":0.53665,
+"predelay":0.0,
+"mix":55.0,
+"tone":-18.0,
+"mod":65.0,
+"param1":0.67431,
+"param2":0.75,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"drive":20.0,
+"cloud_spray":350.0
+}
+},
+{
+"name":"Vapor Vocals",
+"category":"Shoegaze",
+"params":{
+"engine":"Chorale",
+"decay":0.44653,
+"predelay":0.0,
+"mix":48.0,
+"tone":-6.0,
+"mod":75.0,
+"param1":0.4,
+"param2":0.6,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"chorale_voices":8.0,
+"mod_rate":2.5
+}
+},
+{
+"name":"Blur",
+"category":"Shoegaze",
+"params":{
+"engine":"Bloom",
+"decay":0.48096,
+"predelay":0.0,
+"mix":55.0,
+"tone":0.0,
+"mod":60.0,
+"param1":0.35,
+"param2":0.75,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"mod_rate":0.7,
+"drive":25.0
+}
+},
+{
+"name":"Strobe Ramp",
+"category":"Shoegaze",
+"params":{
+"engine":"Nonlinear",
+"decay":0.5887,
+"predelay":0.0,
+"mix":55.0,
+"tone":12.0,
+"mod":30.0,
+"param1":0.8,
+"param2":0.6,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"nl_shape":"Ramp",
+"nl_feedback":40.0
+}
+},
+{
+"name":"Swoosh Machine",
+"category":"Shoegaze",
+"params":{
+"engine":"Nonlinear",
+"decay":0.84311,
+"predelay":0.0,
+"mix":52.0,
+"tone":6.0,
+"mod":35.0,
+"param1":0.6,
+"param2":0.7,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"nl_shape":"Swoosh",
+"nl_sweep":55.0
+}
+},
+{
+"name":"Bent Mirror",
+"category":"Shoegaze",
+"params":{
+"engine":"Plate",
+"decay":0.53959,
+"predelay":0.0,
+"mix":46.0,
+"tone":4.0,
+"mod":95.0,
+"param1":0.48,
+"param2":0.22,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"mod_rate":1.8
+}
+},
+{
+"name":"Static Bloom",
+"category":"Shoegaze",
+"params":{
+"engine":"Bloom",
+"decay":0.55124,
+"predelay":0.0,
+"mix":50.0,
+"tone":14.0,
+"mod":45.0,
+"param1":0.6,
+"param2":0.85,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"high_decay":0.7,
+"drive":35.0
+}
+},
+{
+"name":"Honey Drone",
+"category":"Shoegaze",
+"params":{
+"engine":"Shimmer",
+"decay":0.53332,
+"predelay":0.0,
+"mix":46.0,
+"tone":-22.0,
+"mod":55.0,
+"param1":0.45,
+"param2":0.55,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"shimmer_v1":"-12",
+"shimmer_v2":"+12",
+"drive":20.0
+}
+},
+{
+"name":"Sunburnt",
+"category":"Shoegaze",
+"params":{
+"engine":"Hall",
+"decay":0.45954,
+"predelay":0.0,
+"mix":48.0,
+"tone":28.0,
+"mod":40.0,
+"param1":0.5,
+"param2":0.4,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"drive":50.0,
+"high_decay":0.8,
+"damping":9500.0
+}
+},
+{
+"name":"Undersea Fuzz",
+"category":"Shoegaze",
+"params":{
+"engine":"Hall",
+"decay":0.5231,
+"predelay":0.0,
+"mix":50.0,
+"tone":-40.0,
+"mod":58.0,
+"param1":0.64,
+"param2":0.7,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"out_highcut":3800.0,
+"drive":30.0
+}
+},
+{
+"name":"Sugar Static",
+"category":"Shoegaze",
+"params":{
+"engine":"Cloud",
+"decay":0.43762,
+"predelay":0.0,
+"mix":50.0,
+"tone":18.0,
+"mod":40.0,
+"param1":0.24637,
+"param2":0.45,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"cloud_spray":120.0,
+"cloud_pitch":"+12",
+"cloud_pitch_mix":25.0
+}
+},
+{
+"name":"Warp Speed Slow",
+"category":"Shoegaze",
+"params":{
+"engine":"Magneto",
+"decay":0.78,
+"predelay":0.0,
+"mix":48.0,
+"tone":-4.0,
+"mod":85.0,
+"param1":0.67088,
+"param2":0.85,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"tape_wow":100.0,
+"tape_heads":"4 Heads"
+}
+},
+{
+"name":"Closed Eyes",
+"category":"Shoegaze",
+"params":{
+"engine":"Swell",
+"decay":0.55124,
+"predelay":0.0,
+"mix":60.0,
+"tone":-8.0,
+"mod":50.0,
+"param1":0.48962,
+"param2":0.8,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"swell_curve":1.0,
+"mod_rate":0.6
+}
+},
+{
+"name":"Gauze",
+"category":"Shoegaze",
+"params":{
+"engine":"Reflections",
+"decay":0.83794,
+"predelay":0.0,
+"mix":50.0,
+"tone":-6.0,
+"mod":60.0,
+"param1":0.65,
+"param2":0.6,
+"guitar":"High Gain",
+"in_lowcut":110.0,
+"refl_shape":"Low Ceiling",
+"refl_material":"Curtain",
+"late":90.0,
+"drive":30.0
+}
+},
+{
+"name":"Sunday Hall",
+"category":"Worship",
+"params":{
+"engine":"Hall",
+"decay":0.48305,
+"predelay":35.0,
+"mix":36.0,
+"tone":4.0,
+"mod":22.0,
+"param1":0.62,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"high_decay":0.52
+}
+},
+{
+"name":"Anthem Dotted Verb",
+"category":"Worship",
+"params":{
+"engine":"Magneto",
+"decay":0.36,
+"predelay":0.0,
+"mix":32.0,
+"tone":4.0,
+"mod":22.0,
+"param1":0.61184,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"tape_heads":"2 Heads",
+"tape_spacing":"Dotted",
+"tape_high":7000.0
+}
+},
+{
+"name":"Pad Under Prayer",
+"category":"Worship",
+"params":{
+"engine":"Shimmer",
+"decay":0.66293,
+"predelay":20.0,
+"mix":50.0,
+"tone":-16.0,
+"mod":35.0,
+"param1":0.55,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"+7",
+"shimmer_tone":4200.0
+}
+},
+{
+"name":"Rising Chorus",
+"category":"Worship",
+"params":{
+"engine":"Shimmer",
+"decay":0.50239,
+"predelay":30.0,
+"mix":42.0,
+"tone":2.0,
+"mod":28.0,
+"param1":0.45,
+"param2":0.4,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_blend":40.0
+}
+},
+{
+"name":"Altar Swell",
+"category":"Worship",
+"params":{
+"engine":"Swell",
+"decay":0.57913,
+"predelay":0.0,
+"mix":55.0,
+"tone":-4.0,
+"mod":28.0,
+"param1":0.60905,
+"param2":0.65,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"motion":45.0
+}
+},
+{
+"name":"Open Heaven",
+"category":"Worship",
+"params":{
+"engine":"Shimmer",
+"decay":0.585,
+"predelay":25.0,
+"mix":46.0,
+"tone":6.0,
+"mod":26.0,
+"param1":0.58,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"+19",
+"shimmer_blend":30.0
+}
+},
+{
+"name":"Quiet Reverence",
+"category":"Worship",
+"params":{
+"engine":"Hall",
+"decay":0.54046,
+"predelay":25.0,
+"mix":38.0,
+"tone":-18.0,
+"mod":18.0,
+"param1":0.58,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"hall_type":"Cathedral",
+"high_decay":0.35
+}
+},
+{
+"name":"Bridge Build",
+"category":"Worship",
+"params":{
+"engine":"Bloom",
+"decay":0.53576,
+"predelay":10.0,
+"mix":42.0,
+"tone":4.0,
+"mod":30.0,
+"param1":0.5,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"bloom_intensity":75.0
+}
+},
+{
+"name":"Pearl Plate",
+"category":"Worship",
+"params":{
+"engine":"Plate",
+"decay":0.51401,
+"predelay":28.0,
+"mix":32.0,
+"tone":6.0,
+"mod":26.0,
+"param1":0.55,
+"param2":0.06,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"high_decay":0.55
+}
+},
+{
+"name":"Sanctuary Stone",
+"category":"Worship",
+"params":{
+"engine":"Hall",
+"decay":0.57123,
+"predelay":60.0,
+"mix":40.0,
+"tone":-8.0,
+"mod":12.0,
+"param1":0.78,
+"param2":0.65,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"hall_type":"Cathedral",
+"low_decay":1.1
+}
+},
+{
+"name":"Gentle Lead Glow",
+"category":"Worship",
+"params":{
+"engine":"Shimmer",
+"decay":0.36089,
+"predelay":40.0,
+"mix":30.0,
+"tone":-6.0,
+"mod":22.0,
+"param1":0.28,
+"param2":0.2,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"shimmer_v1":"+12",
+"duck":30.0
+}
+},
+{
+"name":"Congregation",
+"category":"Worship",
+"params":{
+"engine":"Chorale",
+"decay":0.46668,
+"predelay":25.0,
+"mix":40.0,
+"tone":-4.0,
+"mod":38.0,
+"param1":0.55,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"chorale_voices":8.0,
+"chorale_interval":"+ Octave",
+"chorale_reg_mix":30.0
+}
+},
+{
+"name":"Keys Player Is Sick",
+"category":"Worship",
+"params":{
+"engine":"Chorale",
+"decay":0.62723,
+"predelay":0.0,
+"mix":60.0,
+"tone":-14.0,
+"mod":48.0,
+"param1":0.35,
+"param2":0.45,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"chorale_interval":"Oct Up/Down",
+"chorale_reg_mix":55.0,
+"motion":60.0
+}
+},
+{
+"name":"Volume Swell Shine",
+"category":"Worship",
+"params":{
+"engine":"Swell",
+"decay":0.61503,
+"predelay":0.0,
+"mix":58.0,
+"tone":10.0,
+"mod":32.0,
+"param1":0.68288,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"high_decay":0.7,
+"swell_mode":"Dry + Reverb"
+}
+},
+{
+"name":"Ambient Transition",
+"category":"Worship",
+"params":{
+"engine":"Cloud",
+"decay":0.60691,
+"predelay":20.0,
+"mix":50.0,
+"tone":-2.0,
+"mod":30.0,
+"param1":0.76757,
+"param2":0.65,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"cloud_pitch":"+12",
+"cloud_pitch_mix":28.0
+}
+},
+{
+"name":"Delay Friendly Hall",
+"category":"Worship",
+"params":{
+"engine":"Hall",
+"decay":0.41501,
+"predelay":20.0,
+"mix":28.0,
+"tone":-6.0,
+"mod":18.0,
+"param1":0.5,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"low_decay":0.6,
+"out_lowcut":150.0
+}
+},
+{
+"name":"Big Chorus Room",
+"category":"Worship",
+"params":{
+"engine":"Room",
+"decay":0.72802,
+"predelay":12.0,
+"mix":30.0,
+"tone":6.0,
+"mod":16.0,
+"param1":0.85,
+"param2":0.2,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"room_type":"Live Room"
+}
+},
+{
+"name":"Morning Mercy",
+"category":"Worship",
+"params":{
+"engine":"Plate",
+"decay":0.61092,
+"predelay":18.0,
+"mix":38.0,
+"tone":-10.0,
+"mod":34.0,
+"param1":0.65,
+"param2":0.08,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"mod_rate":0.4
+}
+},
+{
+"name":"Endless Pad",
+"category":"Worship",
+"params":{
+"engine":"Cloud",
+"decay":0.78618,
+"predelay":0.0,
+"mix":60.0,
+"tone":-20.0,
+"mod":38.0,
+"param1":0.90245,
+"param2":0.85,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"cloud_spray":1000.0,
+"low_decay":0.8
+}
+},
+{
+"name":"Acoustic Praise",
+"category":"Worship",
+"params":{
+"engine":"Hall",
+"decay":0.35759,
+"predelay":28.0,
+"mix":24.0,
+"tone":4.0,
+"mod":10.0,
+"param1":0.48,
+"param2":0.48,
+"guitar":"Clean",
+"in_lowcut":130.0,
+"low_decay":0.6
+}
+},
+{
+"name":"Drone In D",
+"category":"Worship",
+"params":{
+"engine":"Bloom",
+"decay":0.74852,
+"predelay":0.0,
+"mix":55.0,
+"tone":-22.0,
+"mod":30.0,
+"param1":0.85,
+"param2":0.8,
+"guitar":"Clean",
+"in_lowcut":110.0,
+"high_decay":0.3,
+"low_decay":1.1
+}
+},
+{
+"name":"Opening Titles",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.62138,
+"predelay":40.0,
+"mix":45.0,
+"tone":0.0,
+"mod":22.0,
+"param1":0.85,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"hall_type":"Arena",
+"low_decay":1.2
+}
+},
+{
+"name":"Desert Highway",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.69413,
+"predelay":30.0,
+"mix":38.0,
+"tone":-6.0,
+"mod":22.0,
+"param1":0.5,
+"param2":0.3,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"spring_count":"3 Springs",
+"spring_drip":40.0
+}
+},
+{
+"name":"Interrogation Room",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Reflections",
+"decay":0.43629,
+"predelay":0.0,
+"mix":35.0,
+"tone":8.0,
+"mod":0.0,
+"param1":0.18,
+"param2":0.35,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"refl_shape":"Cube",
+"refl_material":"Concrete",
+"late":20.0,
+"early":80.0
+}
+},
+{
+"name":"Submarine Hull",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.63162,
+"predelay":10.0,
+"mix":44.0,
+"tone":-26.0,
+"mod":15.0,
+"param1":0.8,
+"param2":0.85,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"plate_reso":80.0,
+"low_decay":1.4
+}
+},
+{
+"name":"Zero Gravity",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Cloud",
+"decay":0.73168,
+"predelay":0.0,
+"mix":58.0,
+"tone":-6.0,
+"mod":40.0,
+"param1":0.93803,
+"param2":0.75,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"cloud_shift":2.0,
+"cloud_shift_mix":80.0
+}
+},
+{
+"name":"Trailer Rise",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Nonlinear",
+"decay":1.0,
+"predelay":0.0,
+"mix":60.0,
+"tone":2.0,
+"mod":20.0,
+"param1":0.9,
+"param2":0.75,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"nl_shape":"Ramp",
+"nl_sweep":70.0,
+"density":100.0
+}
+},
+{
+"name":"Memory Fragment",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Magneto",
+"decay":0.6,
+"predelay":0.0,
+"mix":44.0,
+"tone":-24.0,
+"mod":55.0,
+"param1":0.77198,
+"param2":0.7,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"tape_wow":75.0,
+"tape_low":300.0,
+"tape_high":3000.0
+}
+},
+{
+"name":"Haunted Nursery",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.46668,
+"predelay":50.0,
+"mix":42.0,
+"tone":14.0,
+"mod":60.0,
+"param1":0.55,
+"param2":0.4,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"shimmer_v1":"+24",
+"shimmer_v2":"-5",
+"shimmer_blend":60.0,
+"shimmer_detune":25.0
+}
+},
+{
+"name":"Neo Noir",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.52718,
+"predelay":35.0,
+"mix":34.0,
+"tone":-24.0,
+"mod":35.0,
+"param1":0.5,
+"param2":0.12,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"high_decay":0.25
+}
+},
+{
+"name":"Alien Weather",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Cloud",
+"decay":0.62646,
+"predelay":10.0,
+"mix":52.0,
+"tone":4.0,
+"mod":50.0,
+"param1":0.46182,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"cloud_shift":-45.0,
+"cloud_shift_mix":70.0,
+"cloud_spray":800.0
+}
+},
+{
+"name":"Monolith",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.79977,
+"predelay":80.0,
+"mix":50.0,
+"tone":-14.0,
+"mod":14.0,
+"param1":1.0,
+"param2":0.8,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"hall_type":"Cathedral",
+"low_decay":1.4
+}
+},
+{
+"name":"Heartbeat Pulse",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Nonlinear",
+"decay":0.48948,
+"predelay":0.0,
+"mix":42.0,
+"tone":-20.0,
+"mod":0.0,
+"param1":0.75,
+"param2":0.4,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"nl_shape":"Pulse",
+"density":80.0,
+"nl_feedback":50.0,
+"damping":2600.0
+}
+},
+{
+"name":"Lost Transmission",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Cloud",
+"decay":0.39309,
+"predelay":0.0,
+"mix":45.0,
+"tone":-10.0,
+"mod":35.0,
+"param1":0.14412,
+"param2":0.3,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"cloud_shift":120.0,
+"cloud_shift_mix":45.0,
+"out_lowcut":350.0,
+"out_highcut":4500.0
+}
+},
+{
+"name":"Tension Bed",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Bloom",
+"decay":0.64565,
+"predelay":0.0,
+"mix":50.0,
+"tone":-12.0,
+"mod":48.0,
+"param1":0.9,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"mod_rate":0.2
+}
+},
+{
+"name":"Glacier",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.73621,
+"predelay":30.0,
+"mix":52.0,
+"tone":10.0,
+"mod":12.0,
+"param1":0.92,
+"param2":0.7,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"hall_type":"Arena",
+"high_decay":0.75,
+"low_decay":0.8
+}
+},
+{
+"name":"Vox Humana",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Chorale",
+"decay":0.585,
+"predelay":15.0,
+"mix":52.0,
+"tone":-4.0,
+"mod":42.0,
+"param1":0.75,
+"param2":0.85,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"chorale_voices":8.0,
+"chorale_shift":-2.0
+}
+},
+{
+"name":"Child Choir",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Chorale",
+"decay":0.50239,
+"predelay":20.0,
+"mix":46.0,
+"tone":4.0,
+"mod":40.0,
+"param1":0.85,
+"param2":0.75,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"chorale_shift":4.0,
+"chorale_interval":"+ Octave",
+"chorale_reg_mix":50.0
+}
+},
+{
+"name":"Western Standoff",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.80794,
+"predelay":0.0,
+"mix":40.0,
+"tone":4.0,
+"mod":30.0,
+"param1":0.62,
+"param2":0.22,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"spring_drip":70.0,
+"spring_reso":55.0
+}
+},
+{
+"name":"Underground Car Park",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Reflections",
+"decay":0.90331,
+"predelay":10.0,
+"mix":42.0,
+"tone":-4.0,
+"mod":4.0,
+"param1":0.88,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"refl_shape":"Low Ceiling",
+"refl_material":"Concrete",
+"late":70.0
+}
+},
+{
+"name":"Reversed Memory",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Nonlinear",
+"decay":0.93914,
+"predelay":0.0,
+"mix":65.0,
+"tone":-10.0,
+"mod":30.0,
+"param1":0.55,
+"param2":0.85,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"nl_shape":"Reverse",
+"nl_sweep":-45.0
+}
+},
+{
+"name":"End Credits",
+"category":"Cinematic Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.57123,
+"predelay":35.0,
+"mix":42.0,
+"tone":-6.0,
+"mod":28.0,
+"param1":0.75,
+"param2":0.52,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"high_decay":0.45,
+"duck":25.0,
+"duck_release":900.0
+}
+},
+{
+"name":"Invisible Room",
+"category":"Studio Recording",
+"params":{
+"engine":"Room",
+"decay":0.22969,
+"predelay":0.0,
+"mix":12.0,
+"tone":0.0,
+"mod":0.0,
+"param1":0.3,
+"param2":0.55,
+"in_lowcut":100.0,
+"room_type":"Studio",
+"late":35.0,
+"early":75.0
+}
+},
+{
+"name":"Control Room Glue",
+"category":"Studio Recording",
+"params":{
+"engine":"Room",
+"decay":0.32638,
+"predelay":4.0,
+"mix":15.0,
+"tone":-8.0,
+"mod":4.0,
+"param1":0.25,
+"param2":0.65,
+"in_lowcut":100.0,
+"room_type":"Studio"
+}
+},
+{
+"name":"Overdub Space",
+"category":"Studio Recording",
+"params":{
+"engine":"Room",
+"decay":0.41759,
+"predelay":10.0,
+"mix":16.0,
+"tone":2.0,
+"mod":6.0,
+"param1":0.42,
+"param2":0.4,
+"in_lowcut":100.0,
+"room_type":"Live Room",
+"late":50.0
+}
+},
+{
+"name":"Short Bright Plate",
+"category":"Studio Recording",
+"params":{
+"engine":"Plate",
+"decay":0.23856,
+"predelay":8.0,
+"mix":18.0,
+"tone":14.0,
+"mod":10.0,
+"param1":0.2,
+"param2":0.08,
+"in_lowcut":100.0,
+"out_lowcut":250.0,
+"high_decay":0.6
+}
+},
+{
+"name":"Filtered Send Plate",
+"category":"Studio Recording",
+"params":{
+"engine":"Plate",
+"decay":0.41195,
+"predelay":20.0,
+"mix":20.0,
+"tone":-10.0,
+"mod":14.0,
+"param1":0.5,
+"param2":0.05,
+"in_lowcut":100.0,
+"out_lowcut":600.0,
+"out_highcut":9000.0
+}
+},
+{
+"name":"Mix Bus Hall",
+"category":"Studio Recording",
+"params":{
+"engine":"Hall",
+"decay":0.30018,
+"predelay":25.0,
+"mix":15.0,
+"tone":-4.0,
+"mod":12.0,
+"param1":0.45,
+"param2":0.55,
+"in_lowcut":100.0,
+"out_lowcut":200.0,
+"out_highcut":8500.0
+}
+},
+{
+"name":"Mono Amp In Stereo",
+"category":"Studio Recording",
+"params":{
+"engine":"Reflections",
+"decay":0.29782,
+"predelay":0.0,
+"mix":25.0,
+"tone":0.0,
+"mod":4.0,
+"param1":0.25,
+"param2":0.28,
+"in_lowcut":100.0,
+"refl_shape":"Studio",
+"refl_material":"Drywall",
+"early":80.0,
+"late":10.0,
+"density":50.0
+}
+},
+{
+"name":"Close Mic Reality",
+"category":"Studio Recording",
+"params":{
+"engine":"Reflections",
+"decay":0.24839,
+"predelay":0.0,
+"mix":18.0,
+"tone":-6.0,
+"mod":0.0,
+"param1":0.15,
+"param2":0.2,
+"in_lowcut":100.0,
+"refl_shape":"Studio",
+"refl_material":"Curtain",
+"early":85.0,
+"late":5.0,
+"density":70.0
+}
+},
+{
+"name":"Far Mic Blend",
+"category":"Studio Recording",
+"params":{
+"engine":"Reflections",
+"decay":0.59563,
+"predelay":8.0,
+"mix":26.0,
+"tone":-4.0,
+"mod":4.0,
+"param1":0.55,
+"param2":0.7,
+"in_lowcut":100.0,
+"refl_shape":"Studio",
+"refl_material":"Wood",
+"early":75.0,
+"late":40.0
+}
+},
+{
+"name":"Brick Live Room",
+"category":"Studio Recording",
+"params":{
+"engine":"Room",
+"decay":0.56371,
+"predelay":6.0,
+"mix":22.0,
+"tone":6.0,
+"mod":6.0,
+"param1":0.65,
+"param2":0.18,
+"in_lowcut":100.0,
+"room_type":"Live Room",
+"early":70.0,
+"high_decay":0.6
+}
+},
+{
+"name":"Dead Room Lift",
+"category":"Studio Recording",
+"params":{
+"engine":"Room",
+"decay":0.13848,
+"predelay":0.0,
+"mix":14.0,
+"tone":-18.0,
+"mod":0.0,
+"param1":0.22,
+"param2":0.85,
+"in_lowcut":100.0,
+"room_type":"Booth"
+}
+},
+{
+"name":"Ambient Gate Mix",
+"category":"Studio Recording",
+"params":{
+"engine":"Nonlinear",
+"decay":0.46276,
+"predelay":10.0,
+"mix":20.0,
+"tone":0.0,
+"mod":10.0,
+"param1":0.25,
+"param2":0.55,
+"in_lowcut":100.0,
+"nl_shape":"Gate",
+"density":95.0
+}
+},
+{
+"name":"Vocal Style Plate",
+"category":"Studio Recording",
+"params":{
+"engine":"Plate",
+"decay":0.45154,
+"predelay":45.0,
+"mix":22.0,
+"tone":8.0,
+"mod":18.0,
+"param1":0.58,
+"param2":0.03,
+"in_lowcut":100.0,
+"out_lowcut":300.0,
+"duck":30.0
+}
+},
+{
+"name":"Dark Send Hall",
+"category":"Studio Recording",
+"params":{
+"engine":"Hall",
+"decay":0.37357,
+"predelay":30.0,
+"mix":18.0,
+"tone":-30.0,
+"mod":16.0,
+"param1":0.55,
+"param2":0.5,
+"in_lowcut":100.0,
+"out_highcut":4500.0,
+"out_lowcut":180.0
+}
+},
+{
+"name":"Tape Slap Send",
+"category":"Studio Recording",
+"params":{
+"engine":"Magneto",
+"decay":0.04,
+"predelay":0.0,
+"mix":20.0,
+"tone":-6.0,
+"mod":14.0,
+"param1":0.25193,
+"param2":0.08,
+"in_lowcut":100.0,
+"tape_heads":"1 Head",
+"tape_sat":40.0
+}
+},
+{
+"name":"Tight Stereo Spread",
+"category":"Studio Recording",
+"params":{
+"engine":"Room",
+"decay":0.26589,
+"predelay":2.0,
+"mix":20.0,
+"tone":4.0,
+"mod":14.0,
+"param1":0.38,
+"param2":0.3,
+"in_lowcut":100.0,
+"room_type":"Studio",
+"width":170.0,
+"early":60.0
+}
+},
+{
+"name":"Chamber Send",
+"category":"Studio Recording",
+"params":{
+"engine":"Reflections",
+"decay":0.75161,
+"predelay":12.0,
+"mix":24.0,
+"tone":-6.0,
+"mod":6.0,
+"param1":0.38,
+"param2":0.55,
+"in_lowcut":100.0,
+"refl_shape":"Cube",
+"refl_material":"Brick",
+"late":75.0,
+"early":45.0
+}
+},
+{
+"name":"Hi Fi Hall",
+"category":"Studio Recording",
+"params":{
+"engine":"Hall",
+"decay":0.34023,
+"predelay":32.0,
+"mix":20.0,
+"tone":10.0,
+"mod":10.0,
+"param1":0.52,
+"param2":0.52,
+"in_lowcut":100.0,
+"high_decay":0.75,
+"damping":11000.0,
+"low_decay":0.8
+}
+},
+{
+"name":"Lo Fi Room",
+"category":"Studio Recording",
+"params":{
+"engine":"Room",
+"decay":0.48572,
+"predelay":0.0,
+"mix":28.0,
+"tone":-26.0,
+"mod":24.0,
+"param1":0.4,
+"param2":0.35,
+"in_lowcut":100.0,
+"out_highcut":3500.0,
+"out_lowcut":300.0,
+"drive":40.0
+}
+},
+{
+"name":"Demo Polisher",
+"category":"Studio Recording",
+"params":{
+"engine":"Plate",
+"decay":0.3345,
+"predelay":14.0,
+"mix":20.0,
+"tone":0.0,
+"mod":20.0,
+"param1":0.38,
+"param2":0.06,
+"in_lowcut":100.0,
+"duck":20.0
+}
+},
+{
+"name":"DI Rescue",
+"category":"Studio Recording",
+"params":{
+"engine":"Room",
+"decay":0.29782,
+"predelay":0.0,
+"mix":22.0,
+"tone":-6.0,
+"mod":4.0,
+"param1":0.34,
+"param2":0.42,
+"in_lowcut":100.0,
+"cab":"4x12 Closed",
+"early":78.0
+}
+},
+{
+"name":"Center Stage",
+"category":"Solo Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.37357,
+"predelay":50.0,
+"mix":28.0,
+"tone":2.0,
+"mod":16.0,
+"param1":0.58,
+"param2":0.45,
+"in_lowcut":130.0,
+"duck":35.0,
+"duck_release":350.0
+}
+},
+{
+"name":"Blues Burner",
+"category":"Solo Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.50207,
+"predelay":0.0,
+"mix":26.0,
+"tone":-6.0,
+"mod":8.0,
+"param1":0.45,
+"param2":0.45,
+"in_lowcut":130.0,
+"spring_count":"2 Springs"
+}
+},
+{
+"name":"Slow Blues Midnight",
+"category":"Solo Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.48502,
+"predelay":45.0,
+"mix":30.0,
+"tone":-16.0,
+"mod":20.0,
+"param1":0.55,
+"param2":0.08,
+"in_lowcut":130.0,
+"high_decay":0.35
+}
+},
+{
+"name":"Fusion Glide",
+"category":"Solo Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.43265,
+"predelay":55.0,
+"mix":26.0,
+"tone":4.0,
+"mod":40.0,
+"param1":0.46,
+"param2":0.06,
+"in_lowcut":130.0,
+"duck":45.0
+}
+},
+{
+"name":"Singing Sustain",
+"category":"Solo Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.43851,
+"predelay":65.0,
+"mix":32.0,
+"tone":-6.0,
+"mod":24.0,
+"param1":0.64,
+"param2":0.42,
+"in_lowcut":130.0,
+"duck":30.0,
+"duck_release":500.0
+}
+},
+{
+"name":"Classic Rock Solo",
+"category":"Solo Guitar",
+"params":{
+"engine":"Magneto",
+"decay":0.26,
+"predelay":0.0,
+"mix":26.0,
+"tone":-6.0,
+"mod":16.0,
+"param1":0.55664,
+"param2":0.22,
+"in_lowcut":130.0,
+"tape_heads":"1 Head",
+"tape_sat":45.0
+}
+},
+{
+"name":"Analog Lead Pair",
+"category":"Solo Guitar",
+"params":{
+"engine":"Magneto",
+"decay":0.32,
+"predelay":0.0,
+"mix":28.0,
+"tone":-12.0,
+"mod":30.0,
+"param1":0.62596,
+"param2":0.4,
+"in_lowcut":130.0,
+"tape_heads":"2 Heads",
+"tape_spacing":"Even",
+"tape_high":4000.0
+}
+},
+{
+"name":"Bending The Sky",
+"category":"Solo Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.40514,
+"predelay":55.0,
+"mix":28.0,
+"tone":-10.0,
+"mod":26.0,
+"param1":0.32,
+"param2":0.28,
+"in_lowcut":130.0,
+"shimmer_v1":"+12",
+"duck":30.0
+}
+},
+{
+"name":"Smoky Bar",
+"category":"Solo Guitar",
+"params":{
+"engine":"Room",
+"decay":0.56371,
+"predelay":10.0,
+"mix":24.0,
+"tone":-20.0,
+"mod":8.0,
+"param1":0.35,
+"param2":0.48,
+"in_lowcut":130.0,
+"room_type":"Club"
+}
+},
+{
+"name":"Outdoor Festival",
+"category":"Solo Guitar",
+"params":{
+"engine":"Reflections",
+"decay":0.86152,
+"predelay":60.0,
+"mix":28.0,
+"tone":-2.0,
+"mod":8.0,
+"param1":1.0,
+"param2":0.85,
+"in_lowcut":130.0,
+"refl_shape":"Shoebox Hall",
+"refl_material":"Drywall",
+"late":65.0
+}
+},
+{
+"name":"Violin Lead",
+"category":"Solo Guitar",
+"params":{
+"engine":"Swell",
+"decay":0.40646,
+"predelay":0.0,
+"mix":38.0,
+"tone":-8.0,
+"mod":24.0,
+"param1":0.1725,
+"param2":0.75,
+"in_lowcut":130.0,
+"swell_curve":0.8,
+"swell_mode":"Dry + Reverb"
+}
+},
+{
+"name":"Stereo Lift",
+"category":"Solo Guitar",
+"params":{
+"engine":"Room",
+"decay":0.3758,
+"predelay":12.0,
+"mix":26.0,
+"tone":8.0,
+"mod":20.0,
+"param1":0.48,
+"param2":0.28,
+"in_lowcut":130.0,
+"width":180.0,
+"room_type":"Live Room"
+}
+},
+{
+"name":"Midrange Halo",
+"category":"Solo Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.3491,
+"predelay":40.0,
+"mix":28.0,
+"tone":-8.0,
+"mod":18.0,
+"param1":0.46,
+"param2":0.5,
+"in_lowcut":130.0,
+"out_lowcut":350.0,
+"out_highcut":5000.0
+}
+},
+{
+"name":"Harmony Fifths",
+"category":"Solo Guitar",
+"params":{
+"engine":"Shimmer",
+"decay":0.21223,
+"predelay":0.0,
+"mix":32.0,
+"tone":-4.0,
+"mod":18.0,
+"param1":0.7,
+"param2":0.0,
+"in_lowcut":130.0,
+"shimmer_v1":"+7",
+"shimmer_v2":"Off",
+"shimmer_detune":4.0
+}
+},
+{
+"name":"Lead Vocalist",
+"category":"Solo Guitar",
+"params":{
+"engine":"Chorale",
+"decay":0.30614,
+"predelay":50.0,
+"mix":26.0,
+"tone":-2.0,
+"mod":32.0,
+"param1":0.48,
+"param2":0.65,
+"in_lowcut":130.0,
+"chorale_voices":5.0,
+"duck":40.0
+}
+},
+{
+"name":"Ducking Giant",
+"category":"Solo Guitar",
+"params":{
+"engine":"Hall",
+"decay":0.59787,
+"predelay":20.0,
+"mix":40.0,
+"tone":-8.0,
+"mod":22.0,
+"param1":0.8,
+"param2":0.55,
+"in_lowcut":130.0,
+"duck":90.0,
+"duck_release":700.0,
+"hall_type":"Arena"
+}
+},
+{
+"name":"Fretless Wonder",
+"category":"Solo Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.52718,
+"predelay":20.0,
+"mix":30.0,
+"tone":-20.0,
+"mod":55.0,
+"param1":0.6,
+"param2":0.1,
+"in_lowcut":130.0,
+"mod_rate":0.7
+}
+},
+{
+"name":"Whammy Trails",
+"category":"Solo Guitar",
+"params":{
+"engine":"Magneto",
+"decay":0.5,
+"predelay":0.0,
+"mix":32.0,
+"tone":6.0,
+"mod":20.0,
+"param1":0.48947,
+"param2":0.5,
+"in_lowcut":130.0,
+"tape_heads":"3 Heads",
+"tape_spacing":"Clustered"
+}
+},
+{
+"name":"Gate The Greats",
+"category":"Solo Guitar",
+"params":{
+"engine":"Nonlinear",
+"decay":0.57902,
+"predelay":30.0,
+"mix":26.0,
+"tone":6.0,
+"mod":10.0,
+"param1":0.2,
+"param2":0.6,
+"in_lowcut":130.0,
+"nl_shape":"Gate",
+"width":140.0
+}
+},
+{
+"name":"Late Bloomer",
+"category":"Solo Guitar",
+"params":{
+"engine":"Bloom",
+"decay":0.43435,
+"predelay":0.0,
+"mix":32.0,
+"tone":-4.0,
+"mod":26.0,
+"param1":0.6,
+"param2":0.35,
+"in_lowcut":130.0,
+"bloom_intensity":90.0,
+"duck":25.0
+}
+},
+{
+"name":"Eighties Hero",
+"category":"Solo Guitar",
+"params":{
+"engine":"Plate",
+"decay":0.5,
+"predelay":30.0,
+"mix":34.0,
+"tone":14.0,
+"mod":60.0,
+"param1":0.52,
+"param2":0.12,
+"in_lowcut":130.0,
+"mod_rate":1.3,
+"high":2.0,
+"width":130.0
+}
+},
+{
+"name":"Sixties Combo",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.50207,
+"predelay":0.0,
+"mix":28.0,
+"tone":0.0,
+"mod":5.0,
+"param1":0.4,
+"param2":0.5,
+"in_lowcut":80.0,
+"spring_count":"2 Springs"
+}
+},
+{
+"name":"Surf Drip",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.5981,
+"predelay":0.0,
+"mix":40.0,
+"tone":8.0,
+"mod":6.0,
+"param1":0.7,
+"param2":0.62,
+"in_lowcut":80.0,
+"spring_drip":95.0,
+"spring_count":"2 Springs",
+"spring_reso":50.0
+}
+},
+{
+"name":"Three Spring Tank",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.64956,
+"predelay":0.0,
+"mix":30.0,
+"tone":-2.0,
+"mod":8.0,
+"param1":0.42,
+"param2":0.45,
+"in_lowcut":80.0,
+"spring_count":"3 Springs"
+}
+},
+{
+"name":"Single Coil Single Spring",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.41818,
+"predelay":0.0,
+"mix":26.0,
+"tone":4.0,
+"mod":4.0,
+"param1":0.35,
+"param2":0.55,
+"in_lowcut":80.0,
+"spring_count":"1 Spring"
+}
+},
+{
+"name":"Long Tank",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.84311,
+"predelay":0.0,
+"mix":32.0,
+"tone":-8.0,
+"mod":10.0,
+"param1":0.38,
+"param2":0.2,
+"in_lowcut":80.0,
+"spring_count":"3 Springs",
+"damping":3500.0
+}
+},
+{
+"name":"Short Tank",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.1868,
+"predelay":0.0,
+"mix":26.0,
+"tone":6.0,
+"mod":4.0,
+"param1":0.45,
+"param2":0.85,
+"in_lowcut":80.0,
+"spring_count":"2 Springs"
+}
+},
+{
+"name":"Rockabilly Slap Tank",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.39344,
+"predelay":95.0,
+"mix":28.0,
+"tone":2.0,
+"mod":5.0,
+"param1":0.48,
+"param2":0.6,
+"in_lowcut":80.0,
+"spring_drip":55.0
+}
+},
+{
+"name":"Overdriven Tank",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.56906,
+"predelay":0.0,
+"mix":34.0,
+"tone":-4.0,
+"mod":8.0,
+"param1":0.95,
+"param2":0.48,
+"in_lowcut":80.0,
+"drive":25.0,
+"spring_reso":60.0
+}
+},
+{
+"name":"Dub Splash",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.76862,
+"predelay":0.0,
+"mix":45.0,
+"tone":-14.0,
+"mod":15.0,
+"param1":0.85,
+"param2":0.35,
+"in_lowcut":80.0,
+"spring_drip":80.0,
+"spring_reso":75.0,
+"out_lowcut":200.0
+}
+},
+{
+"name":"Dark Coil",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.62482,
+"predelay":0.0,
+"mix":30.0,
+"tone":-32.0,
+"mod":8.0,
+"param1":0.4,
+"param2":0.4,
+"in_lowcut":80.0,
+"spring_color":10.0,
+"damping":2200.0
+}
+},
+{
+"name":"Bright Coil",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.52012,
+"predelay":0.0,
+"mix":26.0,
+"tone":22.0,
+"mod":5.0,
+"param1":0.32,
+"param2":0.7,
+"in_lowcut":80.0,
+"spring_color":95.0,
+"damping":11000.0
+}
+},
+{
+"name":"Seasick Spring",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.64956,
+"predelay":0.0,
+"mix":34.0,
+"tone":-4.0,
+"mod":90.0,
+"param1":0.45,
+"param2":0.42,
+"in_lowcut":80.0,
+"mod_rate":0.8
+}
+},
+{
+"name":"Garage Rock Tank",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.46276,
+"predelay":0.0,
+"mix":30.0,
+"tone":10.0,
+"mod":6.0,
+"param1":0.78,
+"param2":0.58,
+"in_lowcut":80.0,
+"spring_color":70.0,
+"drive":15.0
+}
+},
+{
+"name":"Spaghetti Twang",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.73345,
+"predelay":12.0,
+"mix":36.0,
+"tone":4.0,
+"mod":12.0,
+"param1":0.55,
+"param2":0.28,
+"in_lowcut":80.0,
+"spring_drip":65.0,
+"spring_count":"3 Springs"
+}
+},
+{
+"name":"Kicked Amp",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.53724,
+"predelay":0.0,
+"mix":42.0,
+"tone":12.0,
+"mod":0.0,
+"param1":1.0,
+"param2":0.75,
+"in_lowcut":80.0,
+"spring_reso":100.0,
+"spring_drip":100.0
+}
+},
+{
+"name":"Polite Tank",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.44121,
+"predelay":8.0,
+"mix":16.0,
+"tone":-10.0,
+"mod":4.0,
+"param1":0.18,
+"param2":0.52,
+"in_lowcut":80.0,
+"spring_drip":15.0
+}
+},
+{
+"name":"Studio Spring Unit",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.67259,
+"predelay":15.0,
+"mix":24.0,
+"tone":2.0,
+"mod":6.0,
+"param1":0.22,
+"param2":0.66,
+"in_lowcut":80.0,
+"spring_count":"3 Springs",
+"spring_reso":10.0,
+"width":130.0
+}
+},
+{
+"name":"Tremolo Partner",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.55353,
+"predelay":0.0,
+"mix":32.0,
+"tone":-6.0,
+"mod":18.0,
+"param1":0.46,
+"param2":0.44,
+"in_lowcut":80.0,
+"spring_count":"2 Springs",
+"mod_rate":3.5
+}
+},
+{
+"name":"Slack Springs",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.80044,
+"predelay":0.0,
+"mix":34.0,
+"tone":-16.0,
+"mod":28.0,
+"param1":0.52,
+"param2":0.0,
+"in_lowcut":80.0,
+"spring_reso":45.0
+}
+},
+{
+"name":"Taut Springs",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.33768,
+"predelay":0.0,
+"mix":28.0,
+"tone":12.0,
+"mod":4.0,
+"param1":0.44,
+"param2":1.0,
+"in_lowcut":80.0,
+"spring_reso":30.0
+}
+},
+{
+"name":"Lo Fi Practice Amp",
+"category":"Spring Guitar",
+"params":{
+"engine":"Spring",
+"decay":0.48299,
+"predelay":0.0,
+"mix":36.0,
+"tone":-12.0,
+"mod":6.0,
+"param1":0.6,
+"param2":0.72,
+"in_lowcut":80.0,
+"out_highcut":3200.0,
+"out_lowcut":250.0,
+"spring_count":"1 Spring",
+"spring_color":30.0
+}
+},
+{
+"name":"Vintage 140 Style",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.45154,
+"predelay":10.0,
+"mix":28.0,
+"tone":-6.0,
+"mod":4.0,
+"param1":0.6,
+"param2":0.06,
+"in_lowcut":90.0,
+"diffusion":78.0,
+"out_lowcut":150.0
+}
+},
+{
+"name":"Bright Steel",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.41195,
+"predelay":0.0,
+"mix":26.0,
+"tone":20.0,
+"mod":8.0,
+"param1":0.45,
+"param2":0.18,
+"in_lowcut":90.0,
+"high_decay":0.75,
+"damping":10000.0
+}
+},
+{
+"name":"Dark Steel",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.48502,
+"predelay":12.0,
+"mix":28.0,
+"tone":-28.0,
+"mod":8.0,
+"param1":0.62,
+"param2":0.1,
+"in_lowcut":90.0,
+"high_decay":0.22,
+"damping":2800.0
+}
+},
+{
+"name":"Fast Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.15051,
+"predelay":0.0,
+"mix":22.0,
+"tone":6.0,
+"mod":4.0,
+"param1":0.1,
+"param2":0.08,
+"in_lowcut":90.0,
+"diffusion":90.0
+}
+},
+{
+"name":"Long Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.68399,
+"predelay":20.0,
+"mix":36.0,
+"tone":-8.0,
+"mod":14.0,
+"param1":0.85,
+"param2":0.08,
+"in_lowcut":90.0,
+"high_decay":0.4
+}
+},
+{
+"name":"Golden Foil",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.34949,
+"predelay":5.0,
+"mix":24.0,
+"tone":10.0,
+"mod":12.0,
+"param1":0.28,
+"param2":0.04,
+"in_lowcut":90.0,
+"high_decay":0.65,
+"damping":8500.0,
+"width":120.0
+}
+},
+{
+"name":"Predelayed Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.43265,
+"predelay":110.0,
+"mix":28.0,
+"tone":4.0,
+"mod":10.0,
+"param1":0.5,
+"param2":0.06,
+"in_lowcut":90.0,
+"out_lowcut":220.0
+}
+},
+{
+"name":"Modulated Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.5,
+"predelay":15.0,
+"mix":32.0,
+"tone":0.0,
+"mod":80.0,
+"param1":0.55,
+"param2":0.06,
+"in_lowcut":90.0,
+"mod_rate":0.9
+}
+},
+{
+"name":"Ringing Sheet",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.55133,
+"predelay":0.0,
+"mix":32.0,
+"tone":4.0,
+"mod":6.0,
+"param1":0.68,
+"param2":1.0,
+"in_lowcut":90.0,
+"plate_reso":90.0
+}
+},
+{
+"name":"Hammered Metal",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.30103,
+"predelay":0.0,
+"mix":34.0,
+"tone":14.0,
+"mod":0.0,
+"param1":0.32,
+"param2":0.9,
+"in_lowcut":90.0,
+"plate_reso":65.0,
+"diffusion":45.0
+}
+},
+{
+"name":"Smooth Operator",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.46893,
+"predelay":25.0,
+"mix":26.0,
+"tone":-10.0,
+"mod":30.0,
+"param1":0.58,
+"param2":0.0,
+"in_lowcut":90.0,
+"diffusion":100.0,
+"high_decay":0.36
+}
+},
+{
+"name":"Damped Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.26144,
+"predelay":0.0,
+"mix":24.0,
+"tone":-14.0,
+"mod":5.0,
+"param1":0.4,
+"param2":0.12,
+"in_lowcut":90.0,
+"high_decay":0.15,
+"damping":2200.0,
+"low_decay":0.6
+}
+},
+{
+"name":"Heavy Bottom Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.51401,
+"predelay":8.0,
+"mix":28.0,
+"tone":-20.0,
+"mod":10.0,
+"param1":0.74,
+"param2":0.08,
+"in_lowcut":40.0,
+"low_decay":1.6
+}
+},
+{
+"name":"Thin Sheet",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.38908,
+"predelay":0.0,
+"mix":26.0,
+"tone":24.0,
+"mod":8.0,
+"param1":0.22,
+"param2":0.3,
+"in_lowcut":90.0,
+"low_decay":0.3,
+"out_lowcut":400.0
+}
+},
+{
+"name":"Drum Room Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.31841,
+"predelay":0.0,
+"mix":30.0,
+"tone":2.0,
+"mod":6.0,
+"param1":0.42,
+"param2":0.14,
+"in_lowcut":90.0,
+"drive":30.0
+}
+},
+{
+"name":"Digital Eighties Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.48502,
+"predelay":28.0,
+"mix":30.0,
+"tone":18.0,
+"mod":48.0,
+"param1":0.48,
+"param2":0.02,
+"in_lowcut":90.0,
+"mod_rate":1.4,
+"diffusion":70.0,
+"high":3.0
+}
+},
+{
+"name":"Broadcast Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.3635,
+"predelay":16.0,
+"mix":20.0,
+"tone":-4.0,
+"mod":6.0,
+"param1":0.46,
+"param2":0.05,
+"in_lowcut":90.0,
+"out_lowcut":300.0,
+"out_highcut":7000.0
+}
+},
+{
+"name":"Ballad Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.53959,
+"predelay":55.0,
+"mix":30.0,
+"tone":-6.0,
+"mod":18.0,
+"param1":0.66,
+"param2":0.05,
+"in_lowcut":90.0,
+"duck":25.0,
+"duck_release":500.0
+}
+},
+{
+"name":"Tape Driven Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.45154,
+"predelay":60.0,
+"mix":30.0,
+"tone":-10.0,
+"mod":22.0,
+"param1":0.52,
+"param2":0.12,
+"in_lowcut":90.0,
+"drive":55.0,
+"out_highcut":7500.0
+}
+},
+{
+"name":"Infinite Steel",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":1.0,
+"predelay":0.0,
+"mix":44.0,
+"tone":-10.0,
+"mod":24.0,
+"param1":1.0,
+"param2":0.1,
+"in_lowcut":90.0,
+"high_decay":0.6
+}
+},
+{
+"name":"Ducking Plate",
+"category":"Classic Plate",
+"params":{
+"engine":"Plate",
+"decay":0.52718,
+"predelay":14.0,
+"mix":34.0,
+"tone":2.0,
+"mod":14.0,
+"param1":0.58,
+"param2":0.06,
+"in_lowcut":90.0,
+"duck":75.0,
+"duck_release":260.0
+}
+},
+{
+"name":"Event Horizon",
+"category":"Massive Textures",
+"params":{
+"engine":"Hall",
+"decay":1.0,
+"predelay":0.0,
+"mix":60.0,
+"tone":-14.0,
+"mod":30.0,
+"param1":1.0,
+"param2":0.75,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"hall_type":"Cathedral",
+"high_decay":0.5,
+"low_decay":1.0
+}
+},
+{
+"name":"Tectonic",
+"category":"Massive Textures",
+"params":{
+"engine":"Bloom",
+"decay":0.91531,
+"predelay":0.0,
+"mix":60.0,
+"tone":-26.0,
+"mod":40.0,
+"param1":1.0,
+"param2":0.9,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"low_decay":1.4,
+"high_decay":0.3
+}
+},
+{
+"name":"Nebula Engine",
+"category":"Massive Textures",
+"params":{
+"engine":"Cloud",
+"decay":0.92974,
+"predelay":0.0,
+"mix":62.0,
+"tone":-4.0,
+"mod":50.0,
+"param1":0.97036,
+"param2":0.95,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"cloud_pitch":"+/-12",
+"cloud_pitch_mix":35.0,
+"motion":80.0
+}
+},
+{
+"name":"Solar Sail",
+"category":"Massive Textures",
+"params":{
+"engine":"Shimmer",
+"decay":0.90609,
+"predelay":10.0,
+"mix":58.0,
+"tone":-8.0,
+"mod":38.0,
+"param1":0.6,
+"param2":0.75,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"+7"
+}
+},
+{
+"name":"Abyssal Choir",
+"category":"Massive Textures",
+"params":{
+"engine":"Chorale",
+"decay":0.93337,
+"predelay":0.0,
+"mix":60.0,
+"tone":-18.0,
+"mod":55.0,
+"param1":0.2,
+"param2":0.8,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"chorale_interval":"- Octave",
+"chorale_reg_mix":70.0,
+"chorale_shift":-4.0
+}
+},
+{
+"name":"Glass Ocean",
+"category":"Massive Textures",
+"params":{
+"engine":"Cloud",
+"decay":0.83071,
+"predelay":0.0,
+"mix":58.0,
+"tone":16.0,
+"mod":45.0,
+"param1":0.39049,
+"param2":0.85,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"cloud_pitch":"+12",
+"cloud_pitch_mix":40.0,
+"high_decay":0.8,
+"damping":11000.0
+}
+},
+{
+"name":"Slow Collapse",
+"category":"Massive Textures",
+"params":{
+"engine":"Shimmer",
+"decay":0.87516,
+"predelay":0.0,
+"mix":56.0,
+"tone":-20.0,
+"mod":45.0,
+"param1":0.65,
+"param2":0.8,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"shimmer_v1":"-12",
+"shimmer_v2":"-24",
+"shimmer_blend":40.0,
+"low_decay":0.7
+}
+},
+{
+"name":"Infinite Corridor",
+"category":"Massive Textures",
+"params":{
+"engine":"Reflections",
+"decay":1.0,
+"predelay":0.0,
+"mix":55.0,
+"tone":-2.0,
+"mod":25.0,
+"param1":1.0,
+"param2":1.0,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"refl_shape":"Corridor",
+"refl_material":"Glass",
+"late":100.0
+}
+},
+{
+"name":"Cathedral Of Wires",
+"category":"Massive Textures",
+"params":{
+"engine":"Plate",
+"decay":0.98502,
+"predelay":0.0,
+"mix":55.0,
+"tone":10.0,
+"mod":30.0,
+"param1":0.95,
+"param2":0.7,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"plate_reso":70.0
+}
+},
+{
+"name":"Planet Rise",
+"category":"Massive Textures",
+"params":{
+"engine":"Swell",
+"decay":0.96192,
+"predelay":0.0,
+"mix":65.0,
+"tone":-10.0,
+"mod":40.0,
+"param1":0.94332,
+"param2":0.6,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"motion":70.0,
+"swell_curve":2.5
+}
+},
+{
+"name":"Time Dilation",
+"category":"Massive Textures",
+"params":{
+"engine":"Magneto",
+"decay":0.92,
+"predelay":0.0,
+"mix":58.0,
+"tone":-12.0,
+"mod":60.0,
+"param1":0.97857,
+"param2":1.0,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"tape_heads":"4 Heads",
+"tape_spacing":"Golden",
+"tape_wow":70.0,
+"motion":70.0
+}
+},
+{
+"name":"Magnetic Storm",
+"category":"Massive Textures",
+"params":{
+"engine":"Cloud",
+"decay":0.75495,
+"predelay":0.0,
+"mix":58.0,
+"tone":8.0,
+"mod":70.0,
+"param1":0.21545,
+"param2":0.8,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"cloud_shift":18.0,
+"cloud_shift_mix":100.0,
+"cloud_spray":1200.0,
+"drive":25.0
+}
+},
+{
+"name":"Permafrost",
+"category":"Massive Textures",
+"params":{
+"engine":"Hall",
+"decay":0.91908,
+"predelay":50.0,
+"mix":56.0,
+"tone":22.0,
+"mod":20.0,
+"param1":0.95,
+"param2":0.85,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"high_decay":0.9,
+"damping":14000.0,
+"low_decay":0.5,
+"hall_type":"Arena"
+}
+},
+{
+"name":"Black Water",
+"category":"Massive Textures",
+"params":{
+"engine":"Bloom",
+"decay":0.85522,
+"predelay":0.0,
+"mix":58.0,
+"tone":-45.0,
+"mod":50.0,
+"param1":0.95,
+"param2":0.75,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"high_decay":0.15,
+"damping":2000.0,
+"low_decay":1.5
+}
+},
+{
+"name":"Hymn Machine",
+"category":"Massive Textures",
+"params":{
+"engine":"Shimmer",
+"decay":0.83946,
+"predelay":20.0,
+"mix":56.0,
+"tone":-6.0,
+"mod":42.0,
+"param1":0.75,
+"param2":0.65,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"shimmer_v1":"+12",
+"shimmer_v2":"-12",
+"shimmer_blend":80.0,
+"shimmer_spread":100.0
+}
+},
+{
+"name":"Swarm",
+"category":"Massive Textures",
+"params":{
+"engine":"Cloud",
+"decay":0.67718,
+"predelay":0.0,
+"mix":60.0,
+"tone":12.0,
+"mod":85.0,
+"param1":0.05479,
+"param2":1.0,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"cloud_spray":60.0,
+"mod_rate":2.0,
+"motion":100.0
+}
+},
+{
+"name":"Lighthouse",
+"category":"Massive Textures",
+"params":{
+"engine":"Swell",
+"decay":0.80861,
+"predelay":0.0,
+"mix":60.0,
+"tone":2.0,
+"mod":35.0,
+"param1":0.86342,
+"param2":0.7,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"motion":100.0,
+"mod_rate":0.15
+}
+},
+{
+"name":"Vowel Storm",
+"category":"Massive Textures",
+"params":{
+"engine":"Chorale",
+"decay":0.83946,
+"predelay":0.0,
+"mix":58.0,
+"tone":4.0,
+"mod":90.0,
+"param1":0.9,
+"param2":0.95,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"chorale_voices":8.0,
+"mod_rate":4.0,
+"motion":100.0
+}
+},
+{
+"name":"Reactor Hum",
+"category":"Massive Textures",
+"params":{
+"engine":"Plate",
+"decay":0.91195,
+"predelay":0.0,
+"mix":52.0,
+"tone":-30.0,
+"mod":60.0,
+"param1":0.9,
+"param2":0.55,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"mod_rate":0.15,
+"low_decay":1.5,
+"drive":40.0
+}
+},
+{
+"name":"Thousand Mirrors",
+"category":"Massive Textures",
+"params":{
+"engine":"Reflections",
+"decay":1.0,
+"predelay":25.0,
+"mix":58.0,
+"tone":12.0,
+"mod":40.0,
+"param1":0.95,
+"param2":0.5,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"refl_shape":"Cube",
+"refl_material":"Glass",
+"density":100.0,
+"late":90.0,
+"width":170.0
+}
+},
+{
+"name":"The Long Goodbye",
+"category":"Massive Textures",
+"params":{
+"engine":"Bloom",
+"decay":0.98183,
+"predelay":0.0,
+"mix":60.0,
+"tone":-10.0,
+"mod":36.0,
+"param1":0.75,
+"param2":0.95,
+"guitar":"Clean",
+"in_lowcut":70.0,
+"bloom_intensity":100.0,
+"mod_rate":0.25
+}
+}
+]
+}

@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine.h"
+#include "GravewakeBank.h"
 #include "NamFile.h"
 #include "Midi.h"
 #include "Presets.h"
@@ -51,6 +52,9 @@ public:
     static bool isPresetParam (int p);
     void selectAB (int); int currentAB() const { return ab; } void copyAB();
     void loadPreset (const Preset&); juce::String presetName { "Default" }; bool isModified() const; void markClean();
+
+    void loadGravewake (const GravewakeBank::Item&); void stepGravewake (int direction); juce::String gravewakeName; juce::SharedResourcePointer<GravewakeBank> gravewakeBank;
+    std::shared_ptr<std::atomic<int>> gravewakeType = std::make_shared<std::atomic<int>> (1); // the names and units of its knobs depend on it
 
     vx::Engine engine; juce::AudioProcessorValueTreeState apvts; PresetLibrary presets; MidiControl midi { apvts };
     void stepPreset (int direction); void tapTempo(); void saveMidiSetup(); juce::File midiFile() const { return PresetLibrary::defaultRoot().getChildFile ("midi.xml"); }

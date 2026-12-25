@@ -1,9 +1,10 @@
-First public build of VXAmp.
+New in 0.8: the Gravewake reverb is built into the Reverb tab.
 
 **In this version**
 - Nine amplifier models, from tight and dry to doom and black metal, for the main and the parallel amp
 - Drag and drop: put any effect anywhere in the chain
 - Four NAM slots for A1 and A2 captures: three on the main chain (as pedals, amps or full rigs) and one in the parallel amp
+- Gravewake in the Reverb tab: twelve more reverbs, 315 reverb presets, Freeze and Infinite. Your existing presets and sessions keep the Studio reverb and sound the same
 - 16-band EQ, flutter, chorus, delay and reverb
 - Organ: play drawbar organ from the guitar, chords included, with a rotating speaker
 - Stutter-Shutter: tempo-locked chops and stutters with intervals that stay in key, and a Mix control

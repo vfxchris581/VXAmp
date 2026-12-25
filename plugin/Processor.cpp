@@ -2,14 +2,21 @@
 
 using namespace vx;
 
-static juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
+static juce::AudioProcessorValueTreeState::ParameterLayout makeLayout (std::shared_ptr<std::atomic<int>> gwType)
 {
     juce::AudioProcessorValueTreeState::ParameterLayout l;
     for (auto& p : kParams)
     {
-        const juce::ParameterID id (p.id, 1);  const juce::String mod (p.module), nm (p.name), full = mod == nm || mod == "Global" ? nm : mod + " " + nm;
+        const int index = (int) (&p - kParams); const juce::ParameterID id (p.id, index >= rvb_type ? 2 : 1);  const juce::String mod (p.module), nm (p.name), full = mod == nm || mod == "Global" ? nm : mod + " " + nm;
         if (p.kind == Kind::Toggle) l.add (std::make_unique<juce::AudioParameterBool> (id, full, p.def > 0.5f));
         else if (p.kind == Kind::Choice) l.add (std::make_unique<juce::AudioParameterChoice> (id, full, juce::StringArray::fromTokens (p.choices, "|", ""), (int) p.def));
+        else if (isGravewake (index))
+        {
+            juce::NormalisableRange<float> r (p.min, p.max); r.setSkewForCentre (p.centre); const int g = gravewakeIndex (index);
+            l.add (std::make_unique<juce::AudioParameterFloat> (id, full, r, p.def, juce::AudioParameterFloatAttributes()
+                .withStringFromValueFunction ([g, gwType] (float v, int) { return juce::String (gw::formatParam (*gwType, g, v)); })
+                .withValueFromStringFunction ([g, gwType, d = p.def] (const juce::String& s) { float v = d; gw::parseParam (*gwType, g, s.toStdString(), v); return v; })));
+        }
         else
         {
             const bool step = juce::String (p.unit) == "st" || juce::String (p.id) == "sht_steps" || juce::String (p.id) == "sht_rep"; juce::NormalisableRange<float> r (p.min, p.max, step ? 1.0f : 0.0f); if (! step) r.setSkewForCentre (p.centre);
@@ -22,11 +29,11 @@ static juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
     return l;
 }
 bool VXProcessor::isPresetParam (int p) // these belong to the player's setup, not to a sound
-{ for (int q : { (int) in_gain, (int) in_source, (int) quality, (int) tuner_on, (int) tuner_mute, (int) tuner_ref, (int) di_on, (int) di_profile, (int) di_amount, (int) di_smooth, (int) ai_on, (int) ai_target, (int) ai_detect, (int) ai_protect, (int) out_limit, (int) cleanse, (int) tuner_view, (int) met_on, (int) met_bpm, (int) met_sync, (int) met_beats, (int) met_sub, (int) met_sound, (int) met_accent, (int) met_vol }) if (p == q) return false; return true; }
+{ for (int q : { (int) in_gain, (int) in_source, (int) quality, (int) tuner_on, (int) tuner_mute, (int) tuner_ref, (int) di_on, (int) di_profile, (int) di_amount, (int) di_smooth, (int) ai_on, (int) ai_target, (int) ai_detect, (int) ai_protect, (int) out_limit, (int) cleanse, (int) tuner_view, (int) met_on, (int) met_bpm, (int) met_sync, (int) met_beats, (int) met_sub, (int) met_sound, (int) met_accent, (int) met_vol, (int) gw_freeze, (int) gw_infinite, (int) gw_spill, (int) gw_spill_time }) if (p == q) return false; return true; }
 
 VXProcessor::VXProcessor()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "Params", makeLayout())
+      apvts (*this, nullptr, "Params", makeLayout (gravewakeType))
 {
     for (int i = 0; i < kNumParams; ++i) raw[(size_t) i] = apvts.getRawParameterValue (kParams[i].id);
     if (auto* p = presets.find ("Current")) loadPreset (*p);
@@ -76,6 +83,14 @@ void VXProcessor::processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiB
 
 void VXProcessor::stepPreset (int d)
 { const auto l = presets.filter ("All", {}); if (l.empty()) return; int i = d > 0 ? -1 : 0; for (size_t k = 0; k < l.size(); ++k) if (l[k]->name == presetName) i = (int) k; const int n = (int) l.size(); loadPreset (*l[(size_t) (((i + d) % n + n) % n)]); }
+void VXProcessor::loadGravewake (const GravewakeBank::Item& i)
+{
+    engine.gravewake.beginChange(); gravewakeType->store ((int) i.values.front().second);
+    for (auto [p, x] : i.values) { auto* q = apvts.getParameter (kParams[p].id); const float v = q->convertTo0to1 (x); if (std::abs (v - q->getValue()) > 1e-6f) { q->beginChangeGesture(); q->setValueNotifyingHost (v); q->endChangeGesture(); } }
+    engine.gravewake.endChange(); gravewakeName = i.name;
+}
+void VXProcessor::stepGravewake (int d)
+{ const auto& l = gravewakeBank->factory(); if (l.empty()) return; const int n = (int) l.size(); int i = d > 0 ? -1 : 0; for (int k = 0; k < n; ++k) if (l[(size_t) k].name == gravewakeName) i = k; loadGravewake (l[(size_t) (((i + d) % n + n) % n)]); }
 void VXProcessor::tapTempo()
 {
     const double t = juce::Time::getMillisecondCounterHiRes(); if (! taps.empty() && t - taps.back() > 2500) taps.clear(); taps.push_back (t); if (taps.size() > 8) taps.erase (taps.begin());
@@ -84,7 +99,7 @@ void VXProcessor::tapTempo()
 void VXProcessor::saveMidiSetup() { const auto f = midiFile(); f.getParentDirectory().createDirectory(); if (const auto x = midi.save().createXml()) x->writeTo (f); midiSaved = midi.version; }
 void VXProcessor::timerCallback()
 {
-    midi.flush(); for (int k = midi.takeAction (MidiControl::nextPreset); k > 0; --k) stepPreset (1); for (int k = midi.takeAction (MidiControl::prevPreset); k > 0; --k) stepPreset (-1); if (midi.takeAction (MidiControl::abSwitch) & 1) selectAB (1 - ab); if (midi.takeAction (MidiControl::tapTempo) > 0) tapTempo();
+    gravewakeType->store ((int) raw[gw_engine]->load()); midi.flush(); for (int k = midi.takeAction (MidiControl::nextPreset); k > 0; --k) stepPreset (1); for (int k = midi.takeAction (MidiControl::prevPreset); k > 0; --k) stepPreset (-1); if (midi.takeAction (MidiControl::abSwitch) & 1) selectAB (1 - ab); if (midi.takeAction (MidiControl::tapTempo) > 0) tapTempo();
     if (const int p = midi.takeProgram(); p >= 0) { const auto fav = presets.filter ("Favorites", {}); const auto l = fav.empty() ? presets.filter ("All", {}) : fav; if (p < (int) l.size()) loadPreset (*l[(size_t) p]); }
     if (midi.learning() < 0 && midi.version != midiSaved) saveMidiSetup(); if (++tick % 60 == 0) midi.checkDevice();
     engine.mainCab.collect(); engine.sideCab.collect(); engine.parCab.collect(); for (auto& n : engine.namSlots) n.collect();
@@ -163,13 +178,15 @@ juce::ValueTree VXProcessor::getSound() const
 {
     juce::ValueTree t ("Sound"); for (int p = 0; p < kNumParams; ++p) if (isPresetParam (p)) t.setProperty (kParams[p].id, raw[(size_t) p]->load(), nullptr);
     t.setProperty ("cab", irSource (mainCab), nullptr); t.setProperty ("parcab", irSource (parCab), nullptr); for (int u = 0; u < kNams; ++u) t.setProperty (namKey (u), namPath (u), nullptr);
-    t.setProperty ("order", orderText (engine.getOrder()), nullptr); return t;
+    t.setProperty ("gwname", gravewakeName, nullptr); t.setProperty ("order", orderText (engine.getOrder()), nullptr); return t;
 }
 void VXProcessor::setSound (const juce::ValueTree& t)
 {
     if (t.hasProperty ("order")) engine.setOrder (orderFrom (t["order"].toString()));
+    engine.gravewake.beginChange(); if (t.hasProperty ("gwname")) gravewakeName = t["gwname"].toString();
     for (int p = 0; p < kNumParams; ++p) if (isPresetParam (p) && t.hasProperty (kParams[p].id))
     { auto* q = apvts.getParameter (kParams[p].id); const float v = q->convertTo0to1 ((float) t[kParams[p].id]); if (std::abs (v - q->getValue()) > 1e-6f) q->setValueNotifyingHost (v); }
+    gravewakeType->store ((int) raw[gw_engine]->load()); engine.gravewake.endChange();
     for (auto [s, k] : { std::pair { mainCab, "cab" }, std::pair { parCab, "parcab" } }) if (t.hasProperty (k) && t[k].toString() != irSource (s)) loadIR (s, t[k].toString());
     for (int u = 0; u < kNams; ++u) if (const auto n = t[namKey (u)].toString(); n.isNotEmpty() && n != namPath (u)) loadNam (u, n); // presets without a capture leave the loaded one in place
 }
@@ -177,10 +194,10 @@ void VXProcessor::loadPreset (const Preset& p) { const auto s = p.sound.createCo
 void VXProcessor::markClean() { clean = getSound(); }
 bool VXProcessor::isModified() const
 {
-    const auto now = getSound(); if (! clean.isValid()) return false;
+    const auto now = getSound(); if (! clean.isValid()) return false; static const auto base = PresetLibrary::baseSound(); // settings an older version didn't know count as their defaults
     for (int i = 0; i < now.getNumProperties(); ++i) { const auto n = now.getPropertyName (i); bool skip = false; for (int u = 0; u < kNams; ++u) skip |= n.toString() == namKey (u) && ! ((double) now[juce::Identifier (namSwitch (u))] > 0.5);
         if (skip) continue;
-         if (n.toString() == "order" && ! clean.hasProperty (n) ? engine.getOrder() != defaultOrder() : now[n].isString() ? now[n] != clean[n] : std::abs ((double) now[n] - (double) clean[n]) > 1e-3) return true; }
+         if (n.toString() == "order" && ! clean.hasProperty (n) ? engine.getOrder() != defaultOrder() : [&] { const auto& was = clean.hasProperty (n) ? clean[n] : base[n]; return now[n].isString() ? now[n].toString() != was.toString() : std::abs ((double) now[n] - (double) was) > 1e-3; }()) return true; }
     return false;
 }
 void VXProcessor::selectAB (int n) { if (n == ab) return; slots[(size_t) ab] = getSound(); ab = n; setSound (slots[(size_t) n]); }
@@ -188,7 +205,7 @@ void VXProcessor::copyAB() { slots[(size_t) (1 - ab)] = getSound(); }
 
 void VXProcessor::getStateInformation (juce::MemoryBlock& m)
 {
-    juce::ValueTree t ("VXAmpState"); t.setProperty ("version", 1, nullptr); t.setProperty ("preset", presetName, nullptr); t.setProperty ("ab", ab, nullptr); t.setProperty ("autoGain", engine.autoGainDb(), nullptr);
+    juce::ValueTree t ("VXAmpState"); t.setProperty ("version", 1, nullptr); t.setProperty ("preset", presetName, nullptr); t.setProperty ("ab", ab, nullptr); t.setProperty ("gwname", gravewakeName, nullptr); t.setProperty ("autoGain", engine.autoGainDb(), nullptr);
     t.setProperty ("cab", irSource (mainCab), nullptr); t.setProperty ("parcab", irSource (parCab), nullptr); for (int u = 0; u < kNams; ++u) t.setProperty (namKey (u), namPath (u), nullptr); t.setProperty ("order", orderText (engine.getOrder()), nullptr);
     if (engine.match.progress() >= 1) { juce::StringArray a; for (float v : engine.match.measured()) a.add (juce::String (v, 3)); t.setProperty ("diMatch", a.joinIntoString (" "), nullptr); }
     for (auto* k : { "scale", "tips" }) if (apvts.state.hasProperty (k)) t.setProperty (k, apvts.state[k], nullptr);
@@ -203,7 +220,8 @@ void VXProcessor::setStateInformation (const void* d, int n)
     const auto x = getXmlFromBinary (d, n); if (x == nullptr) return; const auto t = juce::ValueTree::fromXml (*x); if (! t.hasType ("VXAmpState")) return;
     engine.setOrder (orderFrom (t["order"].toString())); // sessions from before 0.7 have none and get the standard order
     midi.restore (t.getChildWithName ("Midi")); midiSaved = midi.version;
-    const auto v = t.getChildWithName ("Values"); for (int i = 0; i < kNumParams; ++i) if (v.hasProperty (kParams[i].id)) { auto* q = apvts.getParameter (kParams[i].id); q->setValueNotifyingHost (q->convertTo0to1 ((float) v[kParams[i].id])); }
+    gravewakeName = t["gwname"].toString(); engine.gravewake.beginChange(); const auto v = t.getChildWithName ("Values"); for (int i = 0; i < kNumParams; ++i) if (v.hasProperty (kParams[i].id)) { auto* q = apvts.getParameter (kParams[i].id); q->setValueNotifyingHost (q->convertTo0to1 ((float) v[kParams[i].id])); } else if (i >= rvb_type) { auto* q = apvts.getParameter (kParams[i].id); q->setValueNotifyingHost (q->getDefaultValue()); } // sessions from before 0.8
+    gravewakeType->store ((int) raw[gw_engine]->load()); engine.gravewake.endChange();
     for (auto [s, k] : { std::pair { mainCab, "cab" }, std::pair { parCab, "parcab" } }) if (t.hasProperty (k)) loadIR (s, t[k].toString());
     for (int u = 0; u < kNams; ++u) if (const auto n = t[namKey (u)].toString(); n.isNotEmpty()) loadNam (u, n);
     for (auto* k : { "scale", "tips" }) if (t.hasProperty (k)) apvts.state.setProperty (k, k[0] == 's' ? juce::var ((double) t[k]) : juce::var ((bool) t[k]), nullptr);

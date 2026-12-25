@@ -27,6 +27,16 @@ else()
     target_compile_options(vx_dsp INTERFACE $<$<CONFIG:Release>:-O3>)
 endif()
 
+# Gravewake, the author's twelve-engine reverb (vfxchris581/Bigsky), used by the Reverb module
+add_library(vx_gravewake STATIC dsp/gravewake/AudioEngine/ReverbEngine.cpp dsp/gravewake/Algorithms/Algorithms.cpp dsp/gravewake/Parameters/ParameterTable.cpp)
+set_target_properties(vx_gravewake PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_definitions(vx_gravewake PRIVATE NOMINMAX _USE_MATH_DEFINES)
+else()
+    target_compile_options(vx_gravewake PRIVATE $<$<CONFIG:Release>:-O3>)
+endif()
+target_link_libraries(vx_dsp INTERFACE vx_gravewake)
+
 # Official Neural Amp Modeler engine (MIT), with the fast path for A2 captures
 include(FetchContent)
 FetchContent_Declare(nam GIT_REPOSITORY https://github.com/sdatkinson/NeuralAmpModelerCore.git GIT_TAG v0.6.2 GIT_SHALLOW ON

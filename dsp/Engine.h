@@ -3,6 +3,7 @@
 #include "Capture.h"
 #include "Effects.h"
 #include "FactoryCabs.h"
+#include "GravewakeModule.h"
 #include "InputStage.h"
 #include "Metronome.h"
 #include "Organ.h"
@@ -107,7 +108,8 @@ class Engine
         chs = { cur[cho_rate], pc (cho_depth), pc (cho_width), pc (cho_blend) }; if (anyChanged (cho_low, cho_tone)) chorus.setFilters (cur[cho_low], cur[cho_tone]);
         dp.on = on (dly_on); dp.pingPong = on (dly_ping); dp.mode = (int) cur[dly_mode]; dp.timeMs = on (dly_sync) ? syncedMs ((int) cur[dly_div], bpm.load (std::memory_order_relaxed)) : target[dly_time].load (std::memory_order_relaxed);
         dp.feedback = pc (dly_fb); dp.mix = pc (dly_mix); dp.lowCutHz = cur[dly_lc]; dp.highCutHz = cur[dly_hc]; dp.modDepth = pc (dly_mdep); dp.modRate = cur[dly_mrate]; dp.duck = pc (dly_duck); dp.diffusion = pc (dly_diff);
-        rp.on = on (rvb_on); rp.program = (int) cur[rvb_prog]; rp.decayS = cur[rvb_decay]; rp.preDelayMs = cur[rvb_pre]; rp.size = pc (rvb_size); rp.diffusion = pc (rvb_diff); rp.mod = pc (rvb_mod); rp.lowRT = cur[rvb_lowrt]; rp.highRT = cur[rvb_hirt];
+        const bool deep = cur[rvb_type] > 0.5; rp.on = on (rvb_on) && ! deep; gravewake.control (target, on (rvb_on) && deep, bpm.load (std::memory_order_relaxed));
+        rp.program = (int) cur[rvb_prog]; rp.decayS = cur[rvb_decay]; rp.preDelayMs = cur[rvb_pre]; rp.size = pc (rvb_size); rp.diffusion = pc (rvb_diff); rp.mod = pc (rvb_mod); rp.lowRT = cur[rvb_lowrt]; rp.highRT = cur[rvb_hirt];
         rp.early = pc (rvb_early); rp.lowCutHz = cur[rvb_lc]; rp.highCutHz = cur[rvb_hc]; rp.width = pc (rvb_width); rp.mix = pc (rvb_mix);
 
         const auto ramp = [&] (Ramp& r, double v) { if (snap) r.reset (v); else r.to (v, kChunk); };
@@ -266,12 +268,12 @@ class Engine
             case mChorus:  stereo (fCho, n, [&] (double& a, double& b, bool on) { if (on) chorus.process (a, b, chs); else chorus.feed (a, b); }); break;
             case mStutter: stereo (fSht, n, [&] (double& a, double& b, bool on) { if (on) shutter.process (a, b, shs); else shutter.feed (a, b); }); break;
             case mDelay:   floats (n, [&] (float* a, float* b) { delay.process (a, b, n, dp); }); break;
-            case mReverb:  floats (n, [&] (float* a, float* b) { reverb.process (a, b, n, rp); }); break;
+            case mReverb:  floats (n, [&] (float* a, float* b) { reverb.process (a, b, n, rp); gravewake.process (a, b, n); }); break;
             default: break; // Parallel Amp: see parallelJoin()
         }
     }
 public:
-    DIMatch match; Tuner tuner; ConvolverSlot mainCab, sideCab, parCab; std::array<CaptureSlot, 4> namSlots; Metronome metronome;
+    GravewakeModule gravewake; DIMatch match; Tuner tuner; ConvolverSlot mainCab, sideCab, parCab; std::array<CaptureSlot, 4> namSlots; Metronome metronome;
     std::atomic<float> inPeak { 0 }, outPeakL { 0 }, outPeakR { 0 }, limiting { 0 };
     std::atomic<bool> inClip { false }; std::atomic<double> bpm { 120 }; // host tempo, for the synced delay
     static double shutterRate (int div, double tempo) { static const double beats[] { 1, 0.5, 1.0 / 3, 0.25, 1.0 / 6, 0.125, 0.0625 }; return clampv (tempo, 20.0, 400.0) / 60 / beats[clampv (div, 0, 6)]; } // steps per second
@@ -294,7 +296,7 @@ public:
         fs = sampleRate; const int q = offline ? 2 : (int) target[quality_].load(); quality = q == 0 ? 4 : q == 2 ? 16 : 8;
         if (fs > 50000) quality = std::max (2, quality / (fs > 100000 ? 4 : 2)); // same internal rate at higher sample rates
         match.prepare (fs); autoIn.prepare (fs); gate.prepare (fs); chug.prepare (fs); dirt.prepare (fs); pitch.prepare (fs); thick.prepare (fs); tuner.prepare (fs); lofiL.prepare (fs); lofiR.prepare (fs);
-        eq.prepare (fs); delay.prepare (fs); reverb.prepare (fs); flutter.prepare (fs); chorus.prepare (fs);
+        eq.prepare (fs); delay.prepare (fs); reverb.prepare (fs); gravewake.prepare (fs); flutter.prepare (fs); chorus.prepare (fs);
         osA.prepare (quality); osP.prepare (quality); amp.prepare (fs * quality); par.prepare (fs * quality); measureLatency();
         for (auto& b : cabF) b.reset();
         for (auto& b : parF) b.reset();
@@ -324,7 +326,8 @@ public:
     {
         double t = 0.6;
         if (get (dly_on) > 0.5f) { const double ms = get (dly_sync) > 0.5f ? syncedMs ((int) get (dly_div), bpm) : get (dly_time), fb = get (dly_fb) * 0.01; t += std::min (60.0, 2 * ms * 0.001 * (1 + (fb > 0.01 ? 6.9 / -std::log (fb) : 0.0))); }
-        if (get (rvb_on) > 0.5f) t += get (rvb_decay) * std::max (1.0f, get (rvb_lowrt)) + get (rvb_pre) * 0.001;
+        if (get (rvb_on) > 0.5f && get (rvb_type) > 0.5f) t += GravewakeModule::tail (target);
+        else if (get (rvb_on) > 0.5f) t += get (rvb_decay) * std::max (1.0f, get (rvb_lowrt)) + get (rvb_pre) * 0.001;
         return t;
     }
     /** Audio thread, before process(): host tempo (0 = none) and position in quarter notes when it is playing. */

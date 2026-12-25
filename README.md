@@ -30,11 +30,11 @@ This is the standard order. Everything from Gate to Reverb can be dragged to any
 | Chorus | Two voices per side; the low end stays dry and centred. |
 | Stutter-Shutter | Rhythmic chopping or slice repeats, locked to tempo, with an 8-step interval sequence that follows the played note and stays in the chosen key and scale. Mix blends it with the untouched signal. |
 | Delay | Six modes (digital, tape, analog, mod, reverse, dual), tempo sync, ping-pong, ducking, diffusion. |
-| Reverb | 16-line feedback delay network with six spaces and separate low and high decay. |
+| Reverb | Two engines. *Studio* is a 16-line feedback delay network with six spaces and separate low and high decay. *Gravewake* adds twelve reverbs with a structure of their own (Room, Hall, Plate, Spring, Swell, Bloom, Cloud, Chorale, Shimmer, Magneto, Nonlinear, Reflections), 315 reverb presets, Freeze and Infinite. |
 
 The tuner has strobe, needle and meter displays. The metronome has beats, subdivisions, sounds and tap tempo, and follows the host.
 
-Delay, reverb, graphic EQ, delay lines, filters and resampler (`dsp/fx`) come from the author's Nam KNoB project.
+Delay, reverb, graphic EQ, delay lines, filters and resampler (`dsp/fx`) come from the author's Nam KNoB project. Gravewake (`dsp/gravewake`) comes from the author's reverb plugin of that name (repository `Bigsky`); `tools/gen_gravewake_params.py` explains how to update it.
 
 The ten factory cabinets are calculated from a speaker and room model (`dsp/FactoryCabs.h`).
 

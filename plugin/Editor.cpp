@@ -148,20 +148,75 @@ struct Plot : Component
     }
 };
 //==============================================================================
+/** Gravewake's controls. Compact: the Reverb panel. Full: a page with everything the chosen reverb offers. */
+struct GravewakeView : Component
+{
+    VXProcessor& p; const bool full; int type = -1; OwnedArray<TextButton> keys; std::unique_ptr<ParameterAttachment> keyAtt; OwnedArray<Knob> main; TextButton prev { "<" }, next { ">" }, bank, all { "All controls" }; Switch freeze, infinite; std::function<void()> openAll;
+    struct Group { String title; std::vector<Component*> items; Rectangle<int> area; }; std::vector<Group> groups; OwnedArray<Component> extra; String shownName { "-" }; int top = 0;
+    GravewakeView (VXProcessor& pr, bool everything) : p (pr), full (everything), freeze (pr, vx::gw_freeze), infinite (pr, vx::gw_infinite)
+    {
+        for (int i = 0; i < gw::kNumEngines; ++i) { auto* b = keys.add (new TextButton (gw::engineInfo (i).name)); b->setTooltip (gw::engineInfo (i).blurb); b->onClick = [this, i] { if (i != type) p.gravewakeName.clear(); keyAtt->setValueAsCompleteGesture ((float) i); }; b->addMouseListener (&keyMenu, false); addAndMakeVisible (b); }
+        keyAtt = std::make_unique<ParameterAttachment> (*p.apvts.getParameter ("gw_engine"), [this] (float v) { for (int i = 0; i < keys.size(); ++i) keys[i]->setToggleState (i == roundToInt (v), dontSendNotification); }); keyAtt->sendInitialUpdate();
+        for (int i : { (int) vx::gw_decay, (int) vx::gw_predelay, (int) vx::gw_mix, (int) vx::gw_tone, (int) vx::gw_mod, (int) vx::gw_param1, (int) vx::gw_param2, (int) vx::gw_low, (int) vx::gw_high, (int) vx::gw_width }) addAndMakeVisible (main.add (new Knob (p, i, 16)));
+        for (Component* c : std::initializer_list<Component*> { &prev, &next, &bank, &freeze, &infinite }) addAndMakeVisible (c); if (! full) { addAndMakeVisible (all); all.setTooltip ("Opens everything this reverb offers."); all.onClick = [this] { if (openAll) openAll(); }; }
+        prev.setTitle ("Previous Gravewake preset"); next.setTitle ("Next Gravewake preset"); prev.onClick = [this] { p.stepGravewake (-1); tick(); }; next.onClick = [this] { p.stepGravewake (1); tick(); }; bank.setTooltip ("315 reverb presets by style. They change only the reverb, never your amp."); bank.onClick = [this] { menu(); }; infinite.t.setButtonText ("Infinite"); setInterceptsMouseClicks (false, true); tick();
+    }
+    struct KeyMenu : MouseListener { GravewakeView& v; explicit KeyMenu (GravewakeView& x) : v (x) {} void mouseDown (const MouseEvent& e) override { if (e.mods.isPopupMenu()) midiMenu (v.p, vx::gw_engine, &v); } } keyMenu { *this };
+    void menu()
+    {
+        PopupMenu m; const auto& l = p.gravewakeBank->factory(); StringArray cats; for (auto& i : l) cats.addIfNotAlreadyThere (i.category); const SafePointer<GravewakeView> safe (this);
+        for (auto& c : cats) { PopupMenu s; bool here = false; for (auto& i : l) if (i.category == c) { const bool now = i.name == p.gravewakeName; here |= now; s.addItem (i.name + "   " + gw::engineInfo ((int) i.values.front().second).name, true, now, [safe, &i] { if (safe) { safe->p.loadGravewake (i); safe->tick(); } }); } m.addSubMenu (c, s, true, nullptr, here); }
+        if (const auto own = std::make_shared<std::vector<GravewakeBank::Item>> (p.gravewakeBank->user()); ! own->empty()) { PopupMenu s; for (size_t k = 0; k < own->size(); ++k) s.addItem ((*own)[k].name, [safe, own, k] { if (safe) { safe->p.loadGravewake ((*own)[k]); safe->tick(); } }); m.addSeparator(); m.addSubMenu ("My Gravewake presets", s); }
+        m.showMenuAsync (PopupMenu::Options().withTargetComponent (&bank));
+    }
+    Component* make (int i) { const auto k = vx::kParams[i].kind; Component* c = k == vx::Kind::Float ? (Component*) new Knob (p, i, 14.5f) : k == vx::Kind::Choice ? (Component*) new Choice (p, i) : new Switch (p, i); if (i == vx::gw_spill) static_cast<Switch*> (c)->t.setButtonText ("Spill"); if (auto* q = dynamic_cast<Choice*> (c)) { q->l.setFont (fonts::label (14.5f)); q->l.setJustificationType (Justification::centred); } addAndMakeVisible (extra.add (c)); return c; }
+    void tick()
+    {
+        const int now = jlimit (0, (int) gw::kNumEngines - 1, roundToInt (p.apvts.getRawParameterValue ("gw_engine")->load()));
+        if (now != type)
+        {
+            type = now; p.gravewakeType->store (now); for (auto* k : main) { k->l.setText (gw::paramName (type, vx::gravewakeIndex (k->param)), dontSendNotification); k->s.updateText(); } groups.clear(); extra.clear();
+            if (full)
+            {
+                using S = gw::Section; const std::pair<const char*, std::vector<S>> g[] { { gw::engineInfo (type).name, { S::Engine } }, { "Space", { S::Space } }, { "Decay by frequency", { S::Tone } }, { "Movement", { S::Mod } }, { "Dynamics", { S::Dynamics, S::Hold } }, { "Guitar and filters", { S::Filter } }, { "Stereo and old tails", { S::Routing } } };
+                for (auto& [n, ss] : g) { Group q { n, {}, {} }; for (auto s : ss) for (int i = vx::kGwFirst; i < vx::kNumParams; ++i) if (i != vx::gw_freeze && i != vx::gw_infinite && vx::gravewakeUses (type, i) && gw::paramDef (vx::gravewakeIndex (i)).section == s) q.items.push_back (make (i)); if (! q.items.empty()) groups.push_back (std::move (q)); }
+            }
+            resized(); repaint();
+        }
+        const auto n = p.gravewakeName.isEmpty() ? String ("Gravewake presets") : p.gravewakeName; if (n != shownName) { shownName = n; bank.setButtonText (n); }
+    }
+    void resized() override
+    {
+        auto r = getLocalBounds(); auto h = r.removeFromTop (full ? 34 : 28); const auto put = [&h] (Component& c, int w, int gap) { c.setBounds (h.removeFromLeft (w)); h.removeFromLeft (gap); }; h.removeFromLeft (full ? 150 : 300); put (prev, 30, 3); put (bank, 200, 3); put (next, 30, 18); put (freeze, 96, 4); put (infinite, 100, 4); if (! full) all.setBounds (h.removeFromRight (116));
+        r.removeFromTop (full ? 8 : 9); auto k = r.removeFromTop (30); for (int i = 0; i < keys.size(); ++i) { const int x = k.getWidth() * i / keys.size(), y = k.getWidth() * (i + 1) / keys.size(); keys[i]->setBounds (k.getX() + x, k.getY(), y - x - 4, 30); }
+        r.removeFromTop (full ? 8 : 10); auto m = r.removeFromTop (full ? 122 : jmin (150, r.getHeight())); for (int i = 0; i < main.size(); ++i) main[i]->setBounds (Rectangle<int> (m.getX() + m.getWidth() * i / main.size(), m.getY(), m.getWidth() / main.size(), m.getHeight()).reduced (4, 0));
+        if (! full) return; r.removeFromTop (6); const int cols = 11; std::vector<std::vector<Group*>> rows (1); int used = 0; for (auto& g : groups) { const int n = (int) g.items.size(); if (used + n > cols && used > 0) { rows.push_back ({}); used = 0; } rows.back().push_back (&g); used += n; }
+        const int rh = jmin (112, r.getHeight() / jmax (1, (int) rows.size())), cw = r.getWidth() / cols; int y = r.getY(); for (auto& row : rows) { int x = r.getX(); for (auto* g : row) { const int n = (int) g->items.size(); g->area = { x, y, n * cw - 6, rh - 5 }; auto a = g->area.withTrimmedTop (21).withTrimmedBottom (1).withWidth (n * cw - 6); for (int i = 0; i < n; ++i) { auto cell = Rectangle<int> (a.getX() + a.getWidth() * i / n, a.getY(), a.getWidth() / n, a.getHeight()).reduced (3, 0); auto* c = g->items[(size_t) i]; if (dynamic_cast<Knob*> (c)) c->setBounds (cell); else if (dynamic_cast<Choice*> (c)) c->setBounds (cell.withTrimmedTop (4).withHeight (54)); else c->setBounds (cell.withTrimmedTop (24).withHeight (30)); } x += n * cw; } y += rh; }
+    }
+    void paint (Graphics& g) override { for (size_t i = 0; i < groups.size(); ++i) { const auto r = groups[i].area.toFloat(); g.setColour (col::raised.withAlpha (0.55f)); g.fillRoundedRectangle (r, 5); g.setColour (i == 0 ? col::ember : col::dim); g.setFont (fonts::label (15)); g.drawText (groups[i].title, r.reduced (9, 2).removeFromTop (19), Justification::centredLeft); } }
+};
+//==============================================================================
 struct RigView::Panel : Component
 {
     RigView& v; VXProcessor& p; String module; OwnedArray<Component> controls; OwnedArray<Knob> knobs; std::vector<Component*> sides; Plot plot; TextButton act, namAct; Label status; int irSeen = -1, meSeen = -1; std::vector<float> hist = std::vector<float> (150, 0.0f); size_t hi = 0; bool aligning = false;
-    enum Extra { nothing, di, autoIn, gate, chug, pitch, cab, par, eq, dly, nam, org, sht } extra = nothing;
+    std::unique_ptr<GravewakeView> wake; TextButton studio { "Studio" }, wakeB { "Gravewake" }; std::unique_ptr<ParameterAttachment> typeAtt; bool deep = false;
+    void showDeep (bool d) { deep = d; studio.setToggleState (! d, dontSendNotification); wakeB.setToggleState (d, dontSendNotification); for (auto* k : knobs) k->setVisible (! d); for (auto* c : controls) c->setVisible (! d); wake->setVisible (d); }
+    enum Extra { rvb = 100, nothing = 0, di, autoIn, gate, chug, pitch, cab, par, eq, dly, nam, org, sht } extra = nothing;
     Panel (RigView& r, const String& m) : v (r), p (r.proc), module (m)
     {
         const int sw = switchOf (m);
         for (int i = 0; i < vx::kNumParams; ++i)
         {
-            if (m != vx::kParams[i].module || i == sw) continue;
+            if (m != vx::kParams[i].module || i == sw || i == vx::rvb_type) continue;
             Component* c = nullptr; if (vx::kParams[i].kind == vx::Kind::Float) c = knobs.add (new Knob (p, i, 16, (m == "EQ" && i != vx::eq_level) || (i >= vx::org_b1 && i <= vx::org_b9) || (i >= vx::sht_i1 && i <= vx::sht_i8))); else { c = vx::kParams[i].kind == vx::Kind::Choice ? (Component*) new Choice (p, i) : new Switch (p, i); controls.add (c); sides.push_back (c); }
             addAndMakeVisible (c);
         }
         extra = m == "DI Match" ? di : m == "Auto Input" ? autoIn : m == "Gate" ? gate : m == "Chug" ? chug : m == "Pitch" ? pitch : m == "Cabinet" ? cab : m == "Parallel Amp" ? par : m == "EQ" ? eq : m == "Delay" ? dly : m.startsWith ("NAM") ? nam : m == "Organ" ? org : m == "Stutter-Shutter" ? sht : nothing;
+        if (m == "Reverb")
+        {
+            wake = std::make_unique<GravewakeView> (p, false); wake->openAll = [this] { v.open (gravewakePage); }; addChildComponent (*wake); addAndMakeVisible (studio); addAndMakeVisible (wakeB); studio.setConnectedEdges (Button::ConnectedOnRight); wakeB.setConnectedEdges (Button::ConnectedOnLeft); studio.setTooltip ("The original reverb with six spaces."); wakeB.setTooltip (vx::kParams[vx::rvb_type].tip);
+            typeAtt = std::make_unique<ParameterAttachment> (*p.apvts.getParameter ("rvb_type"), [this] (float x) { showDeep (x > 0.5f); }); studio.onClick = [this] { typeAtt->setValueAsCompleteGesture (0); }; wakeB.onClick = [this] { typeAtt->setValueAsCompleteGesture (1); }; typeAtt->sendInitialUpdate();
+        }
         status.setFont (fonts::body (14)); status.setColour (Label::textColourId, col::dim); status.setJustificationType (Justification::centredLeft); status.setMinimumHorizontalScale (0.8f);
         if (extra == di || extra == cab || extra == par) addAndMakeVisible (plot);
         if (extra != nothing) addAndMakeVisible (status);
@@ -197,7 +252,8 @@ struct RigView::Panel : Component
     VXProcessor::Slot slot() const { return extra == par ? VXProcessor::parCab : VXProcessor::mainCab; }
     void resized() override
     {
-        auto r = getLocalBounds().reduced (20, 14).withTrimmedTop (34); 
+        auto r = getLocalBounds().reduced (20, 14).withTrimmedTop (34);
+        if (wake) { studio.setBounds (112, 11, 90, 28); wakeB.setBounds (202, 11, 100, 28); wake->setBounds (getLocalBounds().reduced (20, 0).withTrimmedTop (11).withTrimmedBottom (8)); }
         if (extra == eq)
         {
             act.setBounds (getWidth() - 110, 12, 90, 28); knobs.getLast()->setBounds (r.removeFromRight (100).withSizeKeepingCentre (100, 146)); r.removeFromRight (10); r = r.withTrimmedTop (-10).withTrimmedBottom (-6); const float w = (float) r.getWidth() / 16;
@@ -215,7 +271,7 @@ struct RigView::Panel : Component
     void say (const String& t, bool warn = false) { status.setText (t, dontSendNotification); status.setColour (Label::textColourId, warn ? col::ember : col::dim); }
     void tick()
     {
-        auto& e = p.engine;
+        auto& e = p.engine; if (wake && deep) wake->tick();
         if (extra == di)
         {
             const double pr = e.match.progress(); act.setEnabled (pr < 0 || pr >= 1); const int key = pr >= 1 ? (int) std::lround (*p.apvts.getRawParameterValue ("di_profile") * 1e6 + *p.apvts.getRawParameterValue ("di_amount") * 1000 + *p.apvts.getRawParameterValue ("di_smooth")) : -2;
@@ -476,6 +532,13 @@ struct SettingsPageC : Page
     void resized() override { auto r = content(); auto l = r.removeFromLeft (300); quality.setBounds (l.removeFromTop (58)); l.removeFromTop (10); source.setBounds (l.removeFromTop (58)); l.removeFromTop (10); sizeL.setBounds (l.removeFromTop (22)); size.setBounds (l.removeFromTop (30)); l.removeFromTop (20); lim.setBounds (l.removeFromTop (30)); l.removeFromTop (8); tips.setBounds (l.removeFromTop (30)); l.removeFromTop (20); folder.setBounds (l.removeFromTop (34)); l.removeFromTop (8); audio.setBounds (l.removeFromTop (34)); r.removeFromLeft (60); info.setBounds (r.removeFromTop (260)); }
 };
 //==============================================================================
+struct GravewakePageC : Page
+{
+    GravewakeView view; explicit GravewakePageC (VXProcessor& p) : Page ("Gravewake"), view (p, true) { addAndMakeVisible (view); }
+    Rectangle<int> box() const override { return getLocalBounds().reduced (22, 6); }
+    void resized() override { done.setBounds (box().reduced (20, 13).removeFromTop (34).removeFromRight (90)); view.setBounds (box().reduced (20, 13)); view.toBack(); }
+    void tick() override { view.tick(); }
+};
 RigView::RigView (VXProcessor& pr, juce::AudioProcessorEditor& w) : proc (pr), window (w)
 {
     for (auto* n : { "Input", "DI Match", "Auto Input" }) addAndMakeVisible (tiles.add (new Tile (*this, n)));
@@ -520,7 +583,7 @@ void RigView::open (Page pg, VXProcessor::Slot s, int unit)
 {
     const auto tune = [this] (bool on) { auto* q = proc.apvts.getParameter ("tuner_on"); if ((q->getValue() > 0.5f) != on) { q->beginChangeGesture(); q->setValueNotifyingHost (on ? 1.0f : 0.0f); q->endChangeGesture(); } };
     overlay.reset(); openPage = pg; tune (pg == tunerPage); if (pg == none) { repaint(); return; }
-    std::unique_ptr<::Page> o; if (pg == presetPage) o = std::make_unique<PresetPageC> (proc, false); else if (pg == irPage) o = std::make_unique<IRPageC> (proc, s); else if (pg == namPage) o = std::make_unique<NamPageC> (proc, unit); else if (pg == metroPage) o = std::make_unique<MetroPageC> (proc); else if (pg == midiPage) o = std::make_unique<MidiPageC> (proc); else if (pg == tunerPage) o = std::make_unique<TunerPageC> (proc); else o = std::make_unique<SettingsPageC> (proc, window, tooltipsChanged);
+    std::unique_ptr<::Page> o; if (pg == presetPage) o = std::make_unique<PresetPageC> (proc, false); else if (pg == irPage) o = std::make_unique<IRPageC> (proc, s); else if (pg == namPage) o = std::make_unique<NamPageC> (proc, unit); else if (pg == metroPage) o = std::make_unique<MetroPageC> (proc); else if (pg == gravewakePage) o = std::make_unique<GravewakePageC> (proc); else if (pg == midiPage) o = std::make_unique<MidiPageC> (proc); else if (pg == tunerPage) o = std::make_unique<TunerPageC> (proc); else o = std::make_unique<SettingsPageC> (proc, window, tooltipsChanged);
     const SafePointer<RigView> self (this); o->onClose = [self] { MessageManager::callAsync ([self] { if (self) self->close(); }); }; o->tick(); overlay = std::move (o); addAndMakeVisible (*overlay); resized();
 }
 void RigView::close() { open (none); }

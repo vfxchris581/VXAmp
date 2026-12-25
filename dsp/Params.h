@@ -1,4 +1,5 @@
 #pragma once
+#include "GravewakeParams.h"
 /** The single list of every parameter. The plugin, the engine, the presets and the tests are all driven by it. */
 namespace vx
 {
@@ -214,7 +215,9 @@ struct ParamInfo { const char* id; const char* module; const char* name; float m
  C(met_sound, "Metronome", "Sound", 0, "Click|Wood|Beep", "Sound of the click.") \
  T(met_accent,"Metronome", "Accent", 1, "Marks the first beat of the bar.") \
  F(met_vol,   "Metronome", "Volume", 0, 100, 70, 50, "%", "Level of the click.") \
- C(quality,   "Global", "Oversampling", 1, "4x|8x|16x", "Higher settings reduce aliasing and use more CPU.")
+ C(quality,   "Global", "Oversampling", 1, "4x|8x|16x", "Higher settings reduce aliasing and use more CPU.") \
+ C(rvb_type,  "Reverb", "Engine", 0, "Studio|Gravewake", "Studio is the original reverb. Gravewake adds twelve more, from rooms and springs to shimmer and frozen clouds.") \
+ VX_GRAVEWAKE_PARAMS(F, T, C)
 
 enum Param {
 #define F(id, ...) id,

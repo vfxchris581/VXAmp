@@ -30,7 +30,7 @@ public:
     explicit RigView (VXProcessor&, juce::AudioProcessorEditor&); ~RigView() override;
     void paint (juce::Graphics&) override; void resized() override;
     void select (const juce::String& module); juce::String selected() const { return current; }
-    enum Page { none, presetPage, irPage, namPage, metroPage, midiPage, tunerPage, settingsPage };
+    enum Page { none, presetPage, irPage, namPage, metroPage, midiPage, tunerPage, settingsPage, gravewakePage };
     void open (Page, VXProcessor::Slot slot = VXProcessor::mainCab, int unit = 0); void close(); Page page() const { return openPage; }
     void moveModule (const juce::String& module, int position); // position among the movable modules
     void tick(); void setDropHint (bool b) { dropHint = b; repaint(); }
